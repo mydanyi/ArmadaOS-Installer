@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-sm8250-retroidpocket-flip2-9008",
+  "model": "Retroid Pocket Flip2",
+  "soc": "SM8250",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://github.com/TheGammaSqueeze/Retroid_Pocket_Stock_Firmware/releases/tag/Android13_RPFlip2_V1.0.0.117_20250329_081552_user#/prog_ufs_firehose_sm8250_lite_lp5.elf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/retroid-flip2/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/retroid-flip2/xbl_s_devprg_ns.melf",
+      "bytes": 705808,
+      "sha256": "4155cd565422dc00c95a35a9325c7b47f7b42213b1df487a9f2fd1e241111807"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public community complete-LUN recovery package https://github.com/TheGammaSqueeze/Retroid_Pocket_Stock_Firmware/releases/tag/Android13_RPFlip2_V1.0.0.117_20250329_081552_user; member prog_ufs_firehose_sm8250_lite_lp5.elf; loader 705808 bytes SHA-256 4155cd565422dc00c95a35a9325c7b47f7b42213b1df487a9f2fd1e241111807. Strict primary GPT header, array CRC and partition-bound checks passed for all six LUNs. Backup tails are absent and are not claimed as verified. This entry covers only the base Flip2 named by the package, not Visionox. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry and primary+backup GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

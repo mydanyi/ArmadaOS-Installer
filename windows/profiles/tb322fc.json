@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "profileId": "g4-9008-259",
+  "model": "TB322FC",
+  "soc": "SM8750",
+  "fullHardwareId": "0028D0E100400000",
+  "allowedDisplayIds": [
+    "TB322FC_CN_OPEN_USER_Q00041.1_W_ZUXOS_1.5.10.259_ST_260611"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/g4/firehose.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": 13,
+      "path": "loaders/g4/firehose.melf",
+      "bytes": 1697740,
+      "sha256": "a38993803139d881f47adfa66309f8d5e545c2e33eb4576d0a585afae9cd3da0"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {},
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [ "userdata", "metadata", "rawdump" ],
+    "requiredPartitions": [
+      "xbl", "xbl_config", "abl", "tz", "hyp", "devcfg", "qupfw", "boot", "dtbo", "vbmeta",
+      "vbmeta_system", "recovery", "modem", "bluetooth", "dsp", "keymaster", "multiimgoem",
+      "uefisecapp", "imagefv", "qc_misc", "misc", "logfs", "apdp", "fsc", "super"
+    ]
+  },
+  "androidInit": {
+    "strategy": "bcb-wipe-data",
+    "miscLun": 1,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 32768
+  },
+  "sourceReview": "ArmadaOS-Freedom/armadaos-freedom-installer @ 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c: EdlDeviceProfiles.Default (g4-9008-259) + vendor/qualcomm/g4; userdata LUN0 per GlobalEdlBackup.Archive; misc located by name across LUNs (miscLun is a hint only)."
+}

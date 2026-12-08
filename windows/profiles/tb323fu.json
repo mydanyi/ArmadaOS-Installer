@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "profileId": "g5-9008-y7005",
+  "model": "TB323FU",
+  "soc": "SM8850",
+  "fullHardwareId": "002B40E100400000",
+  "allowedDisplayIds": [
+    "QCTool-2026.3.21-1/lenovo/devprg_legion-y700-5"
+  ],
+  "loaderKind": "sahara-xml",
+  "loaderEntryPath": "loaders/g5/qsahara_device_programmer.xml",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/g5/qsahara_device_programmer.xml",
+      "bytes": 564,
+      "sha256": "433749ae084aa0f1b4016b29619b0b0c377d4b2cd22d8a48b423ca6d9cbc83ca"
+    },
+    {
+      "role": "image36",
+      "imageId": 36,
+      "path": "loaders/g5/multi_image_qti.mbn",
+      "bytes": 12088,
+      "sha256": "a98c7ae167f5d0daf947dc707e3c3679ea438f30ea6ebc510edf15655a14d223"
+    },
+    {
+      "role": "image37",
+      "imageId": 37,
+      "path": "loaders/g5/multi_image.mbn",
+      "bytes": 12088,
+      "sha256": "9dd679f3b38e59af6a7e22598ed85a1918cad41a0af84eac2c33e1b02d6166f8"
+    },
+    {
+      "role": "image21",
+      "imageId": 21,
+      "path": "loaders/g5/xbl_sc.elf",
+      "bytes": 1174496,
+      "sha256": "5d277384cac8fb1512562028ca30c67b2314810ad26b2546a6c8653119a056d4"
+    },
+    {
+      "role": "image60",
+      "imageId": 60,
+      "path": "loaders/g5/signed_firmware_soc_view.elf",
+      "bytes": 203840,
+      "sha256": "dbfdf2602cadb02fe8272abbce55f3f804ad1e98a8481586bf40fa1cbe2960e3"
+    },
+    {
+      "role": "image59",
+      "imageId": 59,
+      "path": "loaders/g5/sequencer_ram.elf",
+      "bytes": 4864,
+      "sha256": "d7dc67ddd77332e558d14b7acb82bc42e1be66a07786403c96b655f46d019636"
+    },
+    {
+      "role": "image61",
+      "imageId": 61,
+      "path": "loaders/g5/tme_config.elf",
+      "bytes": 43760,
+      "sha256": "91f17966306617d1a47336ada238865d4faea014a12edc92f08ea79a773e667a"
+    },
+    {
+      "role": "image13",
+      "imageId": 13,
+      "path": "loaders/g5/prog_firehose_ddr.elf",
+      "bytes": 315384,
+      "sha256": "109338f05b2597b1238f8b724f400f6753a393f6d84c5c534ff36294bbc2da3e"
+    },
+    {
+      "role": "image38",
+      "imageId": 38,
+      "path": "loaders/g5/xbl_config_devprg.elf",
+      "bytes": 180928,
+      "sha256": "199e60752d9f0db398bbc3524839a627f3ae32ab47fb58b90df124b3e0affbbb"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {},
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [ "userdata", "metadata", "rawdump" ],
+    "requiredPartitions": [
+      "xbl", "xbl_config", "abl", "tz", "hyp", "devcfg", "qupfw", "boot", "dtbo", "vbmeta",
+      "vbmeta_system", "recovery", "modem", "bluetooth", "dsp", "keymaster", "multiimgoem",
+      "uefisecapp", "imagefv", "qc_misc", "misc", "logfs", "apdp", "fsc", "super"
+    ]
+  },
+  "androidInit": {
+    "strategy": "bcb-wipe-data",
+    "miscLun": 1,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 32768
+  },
+  "sourceReview": "ArmadaOS-Freedom/armadaos-freedom-installer @ 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c: EdlDeviceProfiles.G5 (g5-9008-y7005) + vendor/qualcomm/g5; Sahara XML program set staged with sibling images; userdata LUN0 per GlobalEdlBackup.Archive; misc located by name across LUNs (miscLun is a hint only)."
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-qcs8550-ayn-odin2mini-9008",
+  "model": "AYN Odin 2 Mini",
+  "soc": "SM8550",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://sourceforge.net/projects/ab-temp/files/EDL/AYN/QCS8550/odin2mini/odin2_mini_2024-06-26.7z/download#/odin2_mini_2024-06-26/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/odin2mini/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/odin2mini/xbl_s_devprg_ns.melf",
+      "bytes": 1608548,
+      "sha256": "c47d252e96623c19aa97d18521b221db97ca3dadc137fe9f113c0ed2442a20a6"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/AYN/QCS8550/odin2mini/odin2_mini_2024-06-26.7z/download; member odin2_mini_2024-06-26/xbl_s_devprg_ns.melf; loader 1608548 bytes SHA-256 c47d252e96623c19aa97d18521b221db97ca3dadc137fe9f113c0ed2442a20a6. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

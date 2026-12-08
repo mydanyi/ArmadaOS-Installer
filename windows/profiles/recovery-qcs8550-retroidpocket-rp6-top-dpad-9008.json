@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-qcs8550-retroidpocket-rp6-top-dpad-9008",
+  "model": "Retroid Pocket 6 TOP-DPAD",
+  "soc": "SM8550",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://sourceforge.net/projects/ab-temp/files/EDL/RETROIDPOCKET/QCS8550/RP6/RP6_20260615.7z/download#/RP6_20260615/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/qcs8550-2026/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/qcs8550-2026/xbl_s_devprg_ns.melf",
+      "bytes": 1608548,
+      "sha256": "2388e628fb8b37ac8f7cf4a39a551ee6c635ef1002dbaa914de18957e3474faa"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/RETROIDPOCKET/QCS8550/RP6/RP6_20260615.7z/download; member RP6_20260615/xbl_s_devprg_ns.melf; loader 1608548 bytes SHA-256 2388e628fb8b37ac8f7cf4a39a551ee6c635ef1002dbaa914de18957e3474faa. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

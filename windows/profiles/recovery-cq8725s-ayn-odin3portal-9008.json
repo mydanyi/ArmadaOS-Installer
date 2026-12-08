@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-cq8725s-ayn-odin3portal-9008",
+  "model": "AYN Odin 3 Portal",
+  "soc": "SM8750",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://sourceforge.net/projects/ab-temp/files/EDL/AYN/CQ8725S/odin3portal/Odin3Portal_20261104.7z/download#/Odin3Portal_20261104/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/odin3portal/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/odin3portal/xbl_s_devprg_ns.melf",
+      "bytes": 1704356,
+      "sha256": "72f30c29bbef4414b12b41be7f1e7df86221f7c88386f3351cad3c30ac8558d7"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/AYN/CQ8725S/odin3portal/Odin3Portal_20261104.7z/download; member Odin3Portal_20261104/xbl_s_devprg_ns.melf; loader 1704356 bytes SHA-256 72f30c29bbef4414b12b41be7f1e7df86221f7c88386f3351cad3c30ac8558d7. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

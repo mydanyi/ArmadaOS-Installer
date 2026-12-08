@@ -1,0 +1,37 @@
+<!-- Palette carried over from ArmadaOS-Freedom/armadaos-freedom-installer @
+     8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.App/Themes/Light.xaml,
+     GPL-3.0-or-later). Key names match the Freedom dictionaries so views can be ported 1:1. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Color x:Key="CanvasColor">#F5F6FA</Color>
+  <Color x:Key="SurfaceColor">#FFFFFF</Color>
+  <Color x:Key="SurfaceAltColor">#EFF1F6</Color>
+  <Color x:Key="InkColor">#111827</Color>
+  <Color x:Key="MutedColor">#6B7280</Color>
+  <Color x:Key="AccentColor">#6366F1</Color>
+  <Color x:Key="AccentHoverColor">#4F46E5</Color>
+  <Color x:Key="AccentInkColor">#FFFFFF</Color>
+  <Color x:Key="AccentSoftColor">#ECEEFE</Color>
+  <Color x:Key="StrokeColor">#E4E7EF</Color>
+  <Color x:Key="WarnColor">#B45309</Color>
+  <Color x:Key="DangerColor">#B91C1C</Color>
+  <Color x:Key="HoverColor">#EEF0F6</Color>
+  <Color x:Key="SelectedColor">#E5E8FB</Color>
+  <Color x:Key="ScrollThumbColor">#C7CCD8</Color>
+
+  <SolidColorBrush x:Key="CanvasBrush" Color="{StaticResource CanvasColor}" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+  <SolidColorBrush x:Key="SurfaceAltBrush" Color="{StaticResource SurfaceAltColor}" />
+  <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+  <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+  <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
+  <SolidColorBrush x:Key="AccentHoverBrush" Color="{StaticResource AccentHoverColor}" />
+  <SolidColorBrush x:Key="AccentInkBrush" Color="{StaticResource AccentInkColor}" />
+  <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoftColor}" />
+  <SolidColorBrush x:Key="StrokeBrush" Color="{StaticResource StrokeColor}" />
+  <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
+  <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+  <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource HoverColor}" />
+  <SolidColorBrush x:Key="SelectedBrush" Color="{StaticResource SelectedColor}" />
+  <SolidColorBrush x:Key="ScrollThumbBrush" Color="{StaticResource ScrollThumbColor}" />
+</ResourceDictionary>

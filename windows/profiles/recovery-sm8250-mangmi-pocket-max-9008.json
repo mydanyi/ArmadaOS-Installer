@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-sm8250-mangmi-pocket-max-9008",
+  "model": "MANGMI Pocket Max",
+  "soc": "SM8250",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1cmt5z5zw-YYzrQ5SMXXA7ehNGgHYRdzU/view#/VIEGO_07_FlatBuild_TurboX_C2130_xx.xx_LA1.2.l.user.20260316.183818/ufs/prog_firehose_ddr.elf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/mangmi-pocket-max/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/mangmi-pocket-max/xbl_s_devprg_ns.melf",
+      "bytes": 675848,
+      "sha256": "6e5001565e04b19b2d954da45896c8c84b21e93df869461343d3b8732ffae02c"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://drive.google.com/file/d/1cmt5z5zw-YYzrQ5SMXXA7ehNGgHYRdzU/view; member VIEGO_07_FlatBuild_TurboX_C2130_xx.xx_LA1.2.l.user.20260316.183818/ufs/prog_firehose_ddr.elf; loader 675848 bytes SHA-256 6e5001565e04b19b2d954da45896c8c84b21e93df869461343d3b8732ffae02c. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

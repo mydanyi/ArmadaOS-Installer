@@ -1,0 +1,45 @@
+<Window x:Class="ArmadaInstaller.App.ProfileImportDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{DynamicResource ProfileImport.Title}"
+        Width="660" SizeToContent="Height" MinHeight="390"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        FontFamily="Microsoft YaHei UI, Segoe UI, Arial" FontSize="13"
+        Background="{DynamicResource CanvasBrush}">
+  <Border Margin="22">
+    <StackPanel>
+      <TextBlock Style="{StaticResource H1}" Text="{DynamicResource ProfileImport.Title}" />
+      <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap"
+                 Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource ProfileImport.Lead}" />
+      <TextBlock x:Name="HardwareText" Style="{StaticResource Caption}" Margin="0,8,0,0"
+                 TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
+
+      <TextBlock Style="{StaticResource H2}" Margin="0,18,0,6" Text="{DynamicResource ProfileImport.Model}" />
+      <ComboBox x:Name="ModelCombo" DisplayMemberPath="DisplayName" Height="34"
+                HorizontalContentAlignment="Left" VerticalContentAlignment="Center" />
+
+      <TextBlock Style="{StaticResource H2}" Margin="0,16,0,6" Text="{DynamicResource ProfileImport.Folder}" />
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <TextBox x:Name="FolderText" Height="34" VerticalContentAlignment="Center"
+                 ToolTip="{DynamicResource ProfileImport.FolderTooltip}" />
+        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                Content="{DynamicResource Common.Browse}" Click="OnBrowse" />
+      </Grid>
+      <TextBlock Style="{StaticResource Caption}" Margin="0,7,0,0" TextWrapping="Wrap"
+                 Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource ProfileImport.Requirements}" />
+      <TextBlock x:Name="ErrorText" Margin="0,10,0,0" TextWrapping="Wrap"
+                 Foreground="{DynamicResource DangerBrush}" />
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+        <Button Style="{StaticResource SecondaryButton}" MinWidth="92" Margin="0,0,10,0"
+                Content="{DynamicResource Common.Cancel}" IsCancel="True" />
+        <Button Style="{StaticResource PrimaryButton}" MinWidth="120"
+                Content="{DynamicResource ProfileImport.UseProfile}" IsDefault="True" Click="OnAccept" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+</Window>

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-sm8250-retroidpocket-rpmini-9008",
+  "model": "Retroid Pocket Mini",
+  "soc": "SM8250",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1J4MGqf-o0nkbObBj6Bc8Ih6Iq82v6EdQ/view#/RPMini_A13_20250121/prog_firehose_ddr.elf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/retroid-mini/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/retroid-mini/xbl_s_devprg_ns.melf",
+      "bytes": 675624,
+      "sha256": "690bd3920e637d66584314929f1198818b8163a1f84a4d3200c60922defb9d16"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://drive.google.com/file/d/1J4MGqf-o0nkbObBj6Bc8Ih6Iq82v6EdQ/view; member RPMini_A13_20250121/prog_firehose_ddr.elf; loader 675624 bytes SHA-256 690bd3920e637d66584314929f1198818b8163a1f84a4d3200c60922defb9d16. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

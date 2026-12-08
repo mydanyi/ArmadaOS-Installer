@@ -1,0 +1,116 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>ArmadaInstaller.App</RootNamespace>
+    <AssemblyName>ArmadaInstaller</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <!-- Cross-build from Linux Docker: the Windows desktop targeting packs are downloaded
+         during restore, exactly like the Freedom installer build. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon Condition="Exists('Assets\armada-installer.ico')">Assets\armada-installer.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>zh-CN;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Single-file, self-contained win-x64 publication (mirrors Freedom's App project):
+         one EXE that runs on a clean Windows x64 host without a .NET install. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ArmadaInstaller.Core\ArmadaInstaller.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Strings.zh-CN.json" WithCulture="false"
+                      LogicalName="ArmadaInstaller.App.Resources.Strings.zh-CN.json" />
+    <EmbeddedResource Include="Resources\Strings.en.json" WithCulture="false"
+                      LogicalName="ArmadaInstaller.App.Resources.Strings.en.json" />
+  </ItemGroup>
+
+  <!-- Reviewed bundled assets (pins restated from ArmadaOS-Freedom @ 8742b1b2 build-inputs.json
+       and EdlDeviceProfiles; licences shipped under assets/licenses). Embedded so the single-file
+       EXE is self-sufficient: connection tools, driver packages and per-model loaders. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\assets\tools\edl-ng.exe" LogicalName="assets/tools/edl-ng.exe" />
+    <EmbeddedResource Include="..\..\assets\tools\libusb-1.0.dll" LogicalName="assets/tools/libusb-1.0.dll" />
+    <EmbeddedResource Include="..\..\assets\tools\adb.exe" LogicalName="assets/tools/adb.exe" />
+    <EmbeddedResource Include="..\..\assets\tools\fastboot.exe" LogicalName="assets/tools/fastboot.exe" />
+    <EmbeddedResource Include="..\..\assets\tools\AdbWinApi.dll" LogicalName="assets/tools/AdbWinApi.dll" />
+    <EmbeddedResource Include="..\..\assets\tools\AdbWinUsbApi.dll" LogicalName="assets/tools/AdbWinUsbApi.dll" />
+    <EmbeddedResource Include="..\..\assets\drivers\qualcomm\qcser.inf" LogicalName="assets/drivers/qualcomm/qcser.inf" />
+    <EmbeddedResource Include="..\..\assets\drivers\qualcomm\qcser.cat" LogicalName="assets/drivers/qualcomm/qcser.cat" />
+    <EmbeddedResource Include="..\..\assets\drivers\qualcomm\serial\amd64\qcusbser.sys" LogicalName="assets/drivers/qualcomm/serial/amd64/qcusbser.sys" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\google\android_winusb.inf" LogicalName="assets/drivers/android/google/android_winusb.inf" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\google\androidwinusba64.cat" LogicalName="assets/drivers/android/google/androidwinusba64.cat" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\google\amd64\WdfCoInstaller01009.dll" LogicalName="assets/drivers/android/google/amd64/WdfCoInstaller01009.dll" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\google\amd64\winusbcoinstaller2.dll" LogicalName="assets/drivers/android/google/amd64/winusbcoinstaller2.dll" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\oplus\android_winusb.inf" LogicalName="assets/drivers/android/oplus/android_winusb.inf" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\oplus\androidwinusba64.cat" LogicalName="assets/drivers/android/oplus/androidwinusba64.cat" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\oplus\amd64\WdfCoInstaller01009.dll" LogicalName="assets/drivers/android/oplus/amd64/WdfCoInstaller01009.dll" />
+    <EmbeddedResource Include="..\..\assets\drivers\android\oplus\amd64\WinUSBCoInstaller2.dll" LogicalName="assets/drivers/android/oplus/amd64/WinUSBCoInstaller2.dll" />
+    <!-- Armada handheld loaders only. Templates with a null HWID are bound to the live Sahara
+         identity before upload; they are not presented as pre-verified complete profiles. -->
+    <EmbeddedResource Include="..\..\assets\loaders\odin3\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin3/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\odin2\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin2/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\odin2mini\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin2mini/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\qcs8550-2026\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/qcs8550-2026/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\odin3portal\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin3portal/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\rpduo\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/rpduo/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\ayaneo-s\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/ayaneo-s/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\ayaneo-s2\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/ayaneo-s2/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\ayaneo-ds\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/ayaneo-ds/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\konkr-fit\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/konkr-fit/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\konkr-fit-elite\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/konkr-fit-elite/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\mangmi-air-y-pro\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/mangmi-air-y-pro/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\mangmi-pocket-max\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/mangmi-pocket-max/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\retroid-mini\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/retroid-mini/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\retroid-rp5\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/retroid-rp5/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\retroid-rp5-visionox\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/retroid-rp5-visionox/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\loaders\retroid-flip2\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/retroid-flip2/xbl_s_devprg_ns.melf" />
+    <EmbeddedResource Include="..\..\assets\licenses\edl-ng-LICENSE.txt" LogicalName="assets/licenses/edl-ng-LICENSE.txt" />
+    <EmbeddedResource Include="..\..\assets\licenses\libusb-COPYING.txt" LogicalName="assets/licenses/libusb-COPYING.txt" />
+    <EmbeddedResource Include="..\..\assets\licenses\android-NOTICE.txt" LogicalName="assets/licenses/android-NOTICE.txt" />
+    <EmbeddedResource Include="..\..\assets\licenses\qualcomm-README.md" LogicalName="assets/licenses/qualcomm-README.md" />
+    <EmbeddedResource Include="..\..\profiles\odin3.json" LogicalName="profiles/odin3.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayn-odin2-9008.json" LogicalName="profiles/recovery-qcs8550-ayn-odin2-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayn-odin2mini-9008.json" LogicalName="profiles/recovery-qcs8550-ayn-odin2mini-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayn-odin2portal-9008.json" LogicalName="profiles/recovery-qcs8550-ayn-odin2portal-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-cq8725s-ayn-odin3portal-9008.json" LogicalName="profiles/recovery-cq8725s-ayn-odin3portal-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayn-thor-9008.json" LogicalName="profiles/recovery-qcs8550-ayn-thor-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-retroidpocket-rp6-9008.json" LogicalName="profiles/recovery-qcs8550-retroidpocket-rp6-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-retroidpocket-rp6-top-dpad-9008.json" LogicalName="profiles/recovery-qcs8550-retroidpocket-rp6-top-dpad-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm7750-retroidpocket-duo-9008.json" LogicalName="profiles/recovery-sm7750-retroidpocket-duo-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-retroidpocket-rpnova-9008.json" LogicalName="profiles/recovery-qcs8550-retroidpocket-rpnova-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pockets1k-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pockets1k-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pockets2k-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pockets2k-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8650-ayaneo-ps2-9008.json" LogicalName="profiles/recovery-sm8650-ayaneo-ps2-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pocketds-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pocketds-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8650-konkr-pf-9008.json" LogicalName="profiles/recovery-sm8650-konkr-pf-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8750-konkr-pf-elite-9008.json" LogicalName="profiles/recovery-sm8750-konkr-pf-elite-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-mangmi-air-y-pro-9008.json" LogicalName="profiles/recovery-sm8250-mangmi-air-y-pro-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-mangmi-pocket-max-9008.json" LogicalName="profiles/recovery-sm8250-mangmi-pocket-max-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-retroidpocket-rpmini-9008.json" LogicalName="profiles/recovery-sm8250-retroidpocket-rpmini-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-retroidpocket-rp5-9008.json" LogicalName="profiles/recovery-sm8250-retroidpocket-rp5-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-retroidpocket-rp5-visionox-9008.json" LogicalName="profiles/recovery-sm8250-retroidpocket-rp5-visionox-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-sm8250-retroidpocket-flip2-9008.json" LogicalName="profiles/recovery-sm8250-retroidpocket-flip2-9008.json" />
+  </ItemGroup>
+
+  <!-- Author avatar and sponsor QR composite embedded as WPF Resources byte-for-byte
+       (restated from ArmadaOS-Freedom @ 8742b1b2); loaded by pack URI, never regenerated
+       and never fetched from the network. -->
+  <ItemGroup>
+    <Resource Include="Assets\about-mydanyi.jpg" />
+    <Resource Include="Assets\sponsor-zh.png" />
+  </ItemGroup>
+
+</Project>

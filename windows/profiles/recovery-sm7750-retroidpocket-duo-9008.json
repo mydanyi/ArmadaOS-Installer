@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-sm7750-retroidpocket-duo-9008",
+  "model": "Retroid Pocket Duo",
+  "soc": "SM7750",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://sourceforge.net/projects/ab-temp/files/EDL/RETROIDPOCKET/CQ7790S/RPDuo/RPDuo_20261114.7z/download#/RPDuo_20261114/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/rpduo/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/rpduo/xbl_s_devprg_ns.melf",
+      "bytes": 1759028,
+      "sha256": "c92acddd774cb69b3b912e967b161547d2b3992ac072eb490301bdf9545ce34d"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/RETROIDPOCKET/CQ7790S/RPDuo/RPDuo_20261114.7z/download; member RPDuo_20261114/xbl_s_devprg_ns.melf; loader 1759028 bytes SHA-256 c92acddd774cb69b3b912e967b161547d2b3992ac072eb490301bdf9545ce34d. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "profileId": "TODO-REPLACE-with-unique-profile-id",
+  "model": "TODO-REPLACE-marketing-model-name",
+  "soc": "TODO-REPLACE-e.g.-Snapdragon-8-Gen-3",
+  "fullHardwareId": "TODO-REPLACE-sahara-hex-id",
+  "allowedDisplayIds": [
+    "TODO-REPLACE-display-id-1"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/firehose.mbn",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/firehose.mbn",
+      "bytes": 0,
+      "sha256": "TODO-REPLACE-64-hex-lowercase"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096
+    },
+    "userdataLun": 1
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump"
+    ],
+    "requiredPartitions": [
+      "xbl",
+      "xbl_config",
+      "abl",
+      "tz",
+      "hyp",
+      "devcfg",
+      "qupfw",
+      "boot",
+      "dtbo",
+      "vbmeta",
+      "vbmeta_system",
+      "recovery",
+      "modem",
+      "bluetooth",
+      "dsp",
+      "keymaster",
+      "multiimgoem",
+      "uefisecapp",
+      "imagefv",
+      "qc_misc",
+      "misc",
+      "logfs",
+      "apdp",
+      "fsc",
+      "super"
+    ]
+  },
+  "androidInit": {
+    "strategy": "bcb-wipe-data",
+    "miscLun": 1,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 32768
+  },
+  "sourceReview": "TODO-REPLACE-where-the-loader-materials-and-firmware-bounds-were-reviewed"
+}

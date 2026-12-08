@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-qcs8550-ayaneo-pocketds-9008",
+  "model": "AYANEO Pocket DS",
+  "soc": "SM8550",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1edWYj7D0PJFcelg_Lu2eLtqKbiO8rljA/view#/AR11_FlatBuild_TurboX_C8550_xx.xx_LA1.0.D.user.20251012.065902/ufs/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/ayaneo-ds/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/ayaneo-ds/xbl_s_devprg_ns.melf",
+      "bytes": 1608548,
+      "sha256": "5aa9fc7fdfa2147a1b18d112bcf5faab4f571990a9523ef10bdc06fce82557d8"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://drive.google.com/file/d/1edWYj7D0PJFcelg_Lu2eLtqKbiO8rljA/view; member AR11_FlatBuild_TurboX_C8550_xx.xx_LA1.0.D.user.20251012.065902/ufs/xbl_s_devprg_ns.melf; loader 1608548 bytes SHA-256 5aa9fc7fdfa2147a1b18d112bcf5faab4f571990a9523ef10bdc06fce82557d8. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

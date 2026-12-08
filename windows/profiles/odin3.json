@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "profileId": "ayn-odin3-sm8750-9008",
+  "model": "Odin3",
+  "soc": "SM8750",
+  "fullHardwareId": "003140E100000000",
+  "allowedDisplayIds": [
+    "ab-temp/EDL/AYN/CQ8725S/odin3/Odin3_20260204.7z/Odin3_20260204/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/odin3/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/odin3/xbl_s_devprg_ns.melf",
+      "bytes": 1704356,
+      "sha256": "149db8ae7b66718c98affa1e7add0c2ead788a016f02358fb3d4c934a394effb"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {},
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ],
+    "requiredPartitions": [
+      "xbl_a", "xbl_b", "xbl_config_a", "xbl_config_b", "abl_a", "abl_b",
+      "tz_a", "tz_b", "hyp_a", "hyp_b", "devcfg_a", "devcfg_b", "qupfw_a", "qupfw_b",
+      "boot_a", "boot_b", "dtbo_a", "dtbo_b", "vbmeta_a", "vbmeta_b",
+      "vbmeta_system_a", "vbmeta_system_b", "recovery_a", "recovery_b",
+      "modem_a", "modem_b", "bluetooth_a", "bluetooth_b", "dsp_a", "dsp_b",
+      "keymaster_a", "keymaster_b", "multiimgoem_a", "multiimgoem_b",
+      "uefisecapp_a", "uefisecapp_b", "imagefv_a", "imagefv_b", "misc", "logfs",
+      "apdp", "fsc", "super", "persist", "cdt", "modemst1", "modemst2", "fsg"
+    ]
+  },
+  "androidInit": {
+    "strategy": "bcb-wipe-data",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Live Odin3 Android USB serial, Android bus SN and Sahara SN were cross-checked; device-specific serial values are omitted from the public source tree. Sahara hwid 003140E100000000, Android by-name mapping: userdata/misc LUN0, GPT-bearing LUN0..5. Loader extracted from public Odin3_20260204.7z with CRC validation; xbl_s_devprg_ns.melf length and SHA-256 pinned. Live misc offset 0 BCB is zeroed; offset 32768 contains non-BCB dual-boot data and is not used."
+}

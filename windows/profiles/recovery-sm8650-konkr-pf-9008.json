@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-sm8650-konkr-pf-9008",
+  "model": "KONKR Pocket FIT",
+  "soc": "SM8650",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1OIoiVxBbAI8AFqJoqoiF2D_iZnCPz2Kb/view#/FlatBuild_Snapdragon_Premium_High_2023.SPF.1.0_xx.xx_Lanai.LA.1.0.D.user.20251226.0651/ufs/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/konkr-fit/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/konkr-fit/xbl_s_devprg_ns.melf",
+      "bytes": 1572436,
+      "sha256": "804e5386da255a31b28cb5816e058c95c83fe5fd8b2f5ea93cd9540cf8aa492c"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Public recovery package https://drive.google.com/file/d/1OIoiVxBbAI8AFqJoqoiF2D_iZnCPz2Kb/view; member FlatBuild_Snapdragon_Premium_High_2023.SPF.1.0_xx.xx_Lanai.LA.1.0.D.user.20251226.0651/ufs/xbl_s_devprg_ns.melf; loader 1572436 bytes SHA-256 804e5386da255a31b28cb5816e058c95c83fe5fd8b2f5ea93cd9540cf8aa492c. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}
