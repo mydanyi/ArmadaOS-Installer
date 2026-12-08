@@ -11,7 +11,10 @@ Armada Installer 是面向 ARM64 安卓掌机的图形化工具。你可以在�
 | 在电脑上备份掌机、安装双系统，或把系统备份恢复到原机 | [Windows 安装器使用与恢复指南](windows/docs/README.md)。适用于 Windows 10（内部版本 19041 起）或 Windows 11 x64，通过高通 9008 连接掌机。 |
 | 已从 Armada OS 安装 SD 卡启动，想把系统装到内部存储，或把 TF 卡接入游戏库 | [Armada Installer Decky](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。直接在掌机的 Decky 面板操作，无需登录 Steam。 |
 
-**下载：** [Decky 插件 ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest) 在插件仓库发布。本仓库目前提供 [Windows 安装器源码](windows/)和构建说明，[Releases](https://github.com/mydanyi/ArmadaOS-Installer/releases) 尚未发布 Windows EXE。系统镜像请从 [Armada OS 主项目](https://github.com/armada-os/armada) 获取。
+**下载**
+
+- **Windows x64：** [下载 Armada Installer v0.1.19（EXE）](https://github.com/mydanyi/ArmadaOS-Installer/releases/download/v0.1.19/ArmadaInstaller-0.1.19.exe)，无需另装 .NET。[发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/tag/v0.1.19)另提供含同一 EXE 的 ZIP，以及用于核验下载文件的 `SHA256SUMS.txt`。
+- **Decky 插件：** 请到独立插件仓库下载 [Decky 插件 ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest)。系统镜像不在安装器包内，请从 [Armada OS 主项目](https://github.com/armada-os/armada) 获取。
 
 ## Windows：从备份到恢复
 

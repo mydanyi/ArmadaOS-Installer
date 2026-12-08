@@ -11,7 +11,10 @@ Armada Installer helps you run Android and [Armada OS](https://github.com/armada
 | Back up the handheld, install a dual-boot system, or restore a system backup to the original device from a PC | [Windows installation and recovery guide](windows/docs/README.md) (Chinese). The installer runs on x64 Windows 10 (build 19041 or later) or Windows 11 and connects to the handheld through Qualcomm 9008 mode. |
 | Install to internal storage from an Armada OS installer SD card, or add a TF card to the game library | [Armada Installer Decky](https://github.com/mydanyi/Armada-Installer-Decky). Use the Decky panel on the handheld; no Steam sign-in is required. |
 
-**Downloads:** Get the [Decky plugin ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest) from the plugin repository. This repository provides the [Windows source](windows/) and build instructions; no Windows EXE has been published to its [Releases](https://github.com/mydanyi/ArmadaOS-Installer/releases) yet. Get OS images from the [Armada OS project](https://github.com/armada-os/armada).
+**Downloads**
+
+- **Windows x64:** [Download Armada Installer v0.1.19 (.exe)](https://github.com/mydanyi/ArmadaOS-Installer/releases/download/v0.1.19/ArmadaInstaller-0.1.19.exe). The [release page](https://github.com/mydanyi/ArmadaOS-Installer/releases/tag/v0.1.19) also provides a ZIP containing the same EXE and a `SHA256SUMS.txt` file for verification. No separate .NET installation is required.
+- **Decky plugin:** Get the [plugin ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest) from the Decky repository. For the OS image itself, see the [Armada OS project](https://github.com/armada-os/armada).
 
 ## Windows: back up, install, restore
 
