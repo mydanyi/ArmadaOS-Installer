@@ -93,6 +93,7 @@
     <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-retroidpocket-rpnova-9008.json" LogicalName="profiles/recovery-qcs8550-retroidpocket-rpnova-9008.json" />
     <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pockets1k-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pockets1k-9008.json" />
     <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pockets2k-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pockets2k-9008.json" />
+    <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pocketsmini-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pocketsmini-9008.json" />
     <EmbeddedResource Include="..\..\profiles\recovery-sm8650-ayaneo-ps2-9008.json" LogicalName="profiles/recovery-sm8650-ayaneo-ps2-9008.json" />
     <EmbeddedResource Include="..\..\profiles\recovery-qcs8550-ayaneo-pocketds-9008.json" LogicalName="profiles/recovery-qcs8550-ayaneo-pocketds-9008.json" />
     <EmbeddedResource Include="..\..\profiles\recovery-sm8650-konkr-pf-9008.json" LogicalName="profiles/recovery-sm8650-konkr-pf-9008.json" />

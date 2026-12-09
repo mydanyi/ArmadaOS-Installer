@@ -45,8 +45,8 @@ public sealed class ArmadaSupportedDevice
 }
 
 /// <summary>
-/// The exact OpenABL model menu exposed by the verified armada-20261109 image. OpenABL v1.2 scans
-/// dtbs/qcom/*.dtb and displays each DTB root model; these 29 names include panel and control-layout
+/// The exact OpenABL model menu exposed by verified Armada images. OpenABL v1.2 scans
+/// dtbs/qcom/*.dtb and displays each DTB root model; these 30 names include panel and control-layout
 /// variants. The Freedom tablet profile catalog is not an input and must never be presented as one.
 /// </summary>
 public static class ArmadaDeviceCatalog
@@ -62,6 +62,7 @@ public static class ArmadaDeviceCatalog
         new("AYANEO Pocket MICRO 2", "SM8250", "sm8250-ayaneo-pocket-micro2", "Pocket MICRO 2"),
         new("AYANEO Pocket S 1K", "SM8550", "qcs8550-ayaneo-pockets1k", "Pocket S 1K"),
         new("AYANEO Pocket S 2K", "SM8550", "qcs8550-ayaneo-pockets2k", "Pocket S 2K"),
+        new("AYANEO Pocket S Mini", "SM8550", "qcs8550-ayaneo-pocketsmini", "Pocket S mini"),
         new("AYANEO Pocket S2", "SM8650", "sm8650-ayaneo-ps2", "Pocket S2"),
 
         // AYN's compact aliases agree with the Armada DTS and AYN recovery-package device names.

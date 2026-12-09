@@ -9,7 +9,7 @@ namespace ArmadaInstaller.Core.Tests;
 public sealed class OpenAblRealImageTests
 {
     [Fact]
-    public async Task Real_image_loads_all_29_models_and_verifies_every_soc_abl_payload()
+    public async Task Real_image_loads_all_30_models_and_verifies_every_soc_abl_payload()
     {
         string? imagePath = Environment.GetEnvironmentVariable("ARMADA_REAL_IMAGE");
         string? expectedSha = Environment.GetEnvironmentVariable("ARMADA_REAL_IMAGE_SHA");
@@ -51,7 +51,7 @@ public sealed class OpenAblRealImageTests
                 packages.Add(package);
             }
 
-            Assert.Equal(29, packages.Count);
+            Assert.Equal(30, packages.Count);
             foreach (IGrouping<string, OpenAblImagePackage> group in packages.GroupBy(package =>
                          package.AblPath.Split('/')[1]))
             {
