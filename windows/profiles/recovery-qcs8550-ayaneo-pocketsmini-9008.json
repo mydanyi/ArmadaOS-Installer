@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-qcs8550-ayaneo-pocketsmini-9008",
+  "model": "AYANEO Pocket S Mini",
+  "soc": "SM8550",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1ljBGcqKmTO8DQZl-MdCd10VV0Y0Gg3hO/view#/FlatBuild_TurboX_C8550_xx.xx_LA1.0.D.user.20240705.100451/ufs/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/ayaneo-s/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/ayaneo-s/xbl_s_devprg_ns.melf",
+      "bytes": 1612644,
+      "sha256": "1f9f9a360e70720ef375f0ba4cb382844bf3661260ce0a0fd32a46bf1e5fb803"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "Shared AYANEO C8550 Firehose loader loaders/ayaneo-s/xbl_s_devprg_ns.melf (1612644 bytes, SHA-256 1f9f9a360e70720ef375f0ba4cb382844bf3661260ce0a0fd32a46bf1e5fb803, from FlatBuild_TurboX_C8550_xx.xx_LA1.0.D.user.20240705.100451). Verified read-only on live AYANEO Pocket S Mini hardware via Sahara identify (hwid 001F20E100000000, OEM_ID 0000, PRODUCT_ID 0000) and Firehose getstorageinfo/printgpt across all 6 4Kn UFS LUNs (userdata and misc on LUN 0, abl_a/abl_b on LUN 4). fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+}

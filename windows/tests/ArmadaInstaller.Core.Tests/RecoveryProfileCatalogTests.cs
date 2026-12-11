@@ -14,7 +14,7 @@ public sealed class RecoveryProfileCatalogTests
             windows, "src", "ArmadaInstaller.App", "ArmadaInstaller.App.csproj"));
         string[] paths = Directory.GetFiles(Path.Combine(windows, "profiles"), "recovery-*.json")
             .Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(21, paths.Length);
+        Assert.Equal(22, paths.Length);
         var models = new HashSet<string>(StringComparer.Ordinal);
         foreach (string path in paths)
         {

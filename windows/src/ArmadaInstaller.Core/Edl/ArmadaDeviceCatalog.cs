@@ -43,8 +43,9 @@ public sealed class ArmadaSupportedDevice
 }
 
 /// <summary>
-/// OpenABL v1.2 builds the armada-20261109 model menu from the root model of each dtbs/qcom/*.dtb,
+/// OpenABL v1.2 builds the model menu from the root model of each dtbs/qcom/*.dtb,
 /// including separate entries for panel and control-layout variants.
+/// Pocket S Mini requires an image containing its DTB.
 /// </summary>
 public static class ArmadaDeviceCatalog
 {
@@ -59,6 +60,7 @@ public static class ArmadaDeviceCatalog
         new("AYANEO Pocket MICRO 2", "SM8250", "sm8250-ayaneo-pocket-micro2", "Pocket MICRO 2"),
         new("AYANEO Pocket S 1K", "SM8550", "qcs8550-ayaneo-pockets1k", "Pocket S 1K"),
         new("AYANEO Pocket S 2K", "SM8550", "qcs8550-ayaneo-pockets2k", "Pocket S 2K"),
+        new("AYANEO Pocket S Mini", "SM8550", "qcs8550-ayaneo-pocketsmini", "Pocket S mini"),
         new("AYANEO Pocket S2", "SM8650", "sm8650-ayaneo-ps2", "Pocket S2"),
 
         // AYN's compact aliases agree with the Armada DTS and AYN recovery-package device names.

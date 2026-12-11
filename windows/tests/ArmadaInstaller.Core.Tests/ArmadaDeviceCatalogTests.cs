@@ -10,7 +10,7 @@ namespace ArmadaInstaller.Core.Tests;
 public sealed class ArmadaDeviceCatalogTests
 {
     [Fact]
-    public void Catalog_matches_all_29_OpenABL_models_from_the_real_20261109_image()
+    public void Catalog_matches_all_30_OpenABL_models_including_Pocket_S_Mini()
     {
         (string Model, string Soc, string Dtb)[] expected =
         {
@@ -21,6 +21,7 @@ public sealed class ArmadaDeviceCatalogTests
             ("AYANEO Pocket MICRO 2", "SM8250", "sm8250-ayaneo-pocket-micro2"),
             ("AYANEO Pocket S 1K", "SM8550", "qcs8550-ayaneo-pockets1k"),
             ("AYANEO Pocket S 2K", "SM8550", "qcs8550-ayaneo-pockets2k"),
+            ("AYANEO Pocket S Mini", "SM8550", "qcs8550-ayaneo-pocketsmini"),
             ("AYANEO Pocket S2", "SM8650", "sm8650-ayaneo-ps2"),
             ("AYN Odin 2", "SM8550", "qcs8550-ayn-odin2"),
             ("AYN Odin 2 Mini", "SM8550", "qcs8550-ayn-odin2mini"),
@@ -67,6 +68,7 @@ public sealed class ArmadaDeviceCatalogTests
         }
 
         Assert.Null(ArmadaDeviceCatalog.FindByAndroidModel("MANGMI AIR Y Pro (4 GB)"));
+        Assert.Equal("AYANEO Pocket S Mini", ArmadaDeviceCatalog.FindByAndroidModel("Pocket S mini")!.DisplayName);
     }
 
     [Fact]
