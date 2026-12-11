@@ -28,15 +28,9 @@ Windows 界面支持简体中文、英文和深浅色主题。程序可构建为
 
 先用 Android 端的[智能 TF 卡分配器](https://github.com/ArmadaOS-Freedom/smart-tf-allocator)划分空间。**首次重新分配会清空整张卡**，请先备份。随后在 Decky 的 **TF 卡游戏库** 中选中该卡：插件只把 Linux 保留分区格式化为 ext4，保留 Android 分区；已有 Armada 游戏库的卡只会重新挂载，不会再次格式化。完整操作和内部存储安装的清除范围见[插件指南](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。
 
-## 哪些机型已经验证？
+## 机型档案与测试记录
 
-Windows 安装器用[独立机型档案](windows/profiles/)描述设备身份、存储布局和恢复规则。同一芯片不等于同一机型。下面三项回答的是不同的问题：
-
-| Windows v0.1.19 的验证范围 | 已有记录 |
-| --- | --- |
-| 自动化回归 | [测试报告](windows/docs/TEST-REPORT.md)记录 **178/178 项通过**，包含官方镜像和恢复资料的离线验证。 |
-| 机型档案 | Armada/OpenABL 目录有 29 个型号名称，其中 **22 个**有内置 9008 档案；这是档案覆盖数，不是真机通过数。 |
-| 真机 | **AYN Odin 3** 在 v0.1.13 完成系统备份、安装写入和独立读回，用户现场确认安装成功。原机恢复有自动化测试，尚无独立的真机恢复验收记录。 |
+Windows 安装器用[独立机型档案](windows/profiles/)描述设备身份、存储布局和恢复规则。[测试报告](windows/docs/TEST-REPORT.md)记录了 v0.1.19 的 178/178 项自动化测试结果，以及 v0.1.13 在 AYN Odin 3 上完成系统备份、安装和独立读回的过程。
 
 ## 源码、许可与反馈
 

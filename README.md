@@ -28,15 +28,9 @@ The Windows wizard supports English and Simplified Chinese, with light and dark 
 
 Use [Smart TF Card Allocator](https://github.com/ArmadaOS-Freedom/smart-tf-allocator) on Android to divide the space first. **A fresh allocation erases the whole card**, so back it up beforehand. Then select the card in Decky's **TF card game library** tab. The plugin formats only the Linux reserve as ext4 and leaves the Android partitions intact. A card that already holds an Armada library is remounted without reformatting. See the [plugin guide](https://github.com/mydanyi/Armada-Installer-Decky) for the full workflow and the separate erase rules for internal installation.
 
-## What has been verified?
+## Device profiles and test results
 
-The Windows installer uses [per-device profiles](windows/profiles/) for device identity, storage layout and restore rules. A shared chipset does not make two models interchangeable.
-
-| Scope for Windows v0.1.19 | Recorded result |
-| --- | --- |
-| Automated regression tests | The [test report](windows/docs/TEST-REPORT.md) records **178/178 passing**, including offline checks with an official OS image and recovery files. |
-| Device profiles | The Armada/OpenABL catalog lists 29 model names. **22** have bundled 9008 profiles; that is profile coverage, not a count of tested handhelds. |
-| Physical hardware | On an **AYN Odin 3**, v0.1.13 completed a system backup, installation writes and independent read-back. The owner confirmed installation on the device. Same-device restore has automated coverage but no separate hardware acceptance record yet. |
+The Windows installer uses [per-device profiles](windows/profiles/) for device identity, storage layout and restore rules. The [test report](windows/docs/TEST-REPORT.md) records 178/178 automated tests passing for v0.1.19. It also documents a system backup, installation and read-back on an AYN Odin 3 with v0.1.13.
 
 ## Source, license and support
 

@@ -14,7 +14,7 @@
 - Windows 10 19041+ / Windows 11，x64；无需安装 .NET（自包含单文件）。
 - **下载 v0.1.19：** 从[正式发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/tag/v0.1.19)选择 `ArmadaInstaller-0.1.19.exe`，或下载同名 ZIP 并解压；两者包含同一份 Windows x64 程序。GitHub 自动生成的 `Source code` 压缩包不是安装程序。
 - **核验下载：** 在下载目录用 PowerShell 运行 `Get-FileHash .\ArmadaInstaller-0.1.19.exe -Algorithm SHA256`，与发布页的 `SHA256SUMS.txt` 对照。该 EXE 未做 Authenticode 代码签名。
-- 本版内置 22/29 个型号的 9008 档案；档案覆盖不代表所有机型已经真机验收，详见[测试报告](TEST-REPORT.md)。
+- [机型档案](../profiles/)记录各型号的设备标识、存储布局和恢复规则。
 - **单实例运行**：同一用户只能运行一个实例。第二次启动会显示与主界面同风格的品牌弹窗：
   右侧主动作“保留原窗口”（默认，Esc/关闭弹窗同义），左侧“关闭原窗口并打开此版本”；
   选择后者后，旧实例优雅退出并交接互斥锁，新实例才创建主窗口。正在执行设备操作时拒绝接管，
@@ -133,16 +133,10 @@ Android 的 `ro.product.model` 只通过明确登记的别名精确匹配（例�
 不做模糊推断。v0.1.15 起不再随 EXE 嵌入 Freedom 平板档案或 loader，外部 `profiles/*.json` 中的
 非 Armada 官方机型也会在加载时跳过。
 
-**当前 0.1.19 源码的内置覆盖为 22/29，并非全机型完成**：Odin3 使用已真机审阅的完整档案；
-另有 21 个 null-HWID 恢复模板，其中基础 Retroid Pocket Flip2 来自社区完整 LUN 包。其余 7 款
-AYANEO Pocket ACE / DMG / EVO / MICRO 2、AYN Thor Lite、Retroid Pocket Flip2 Visionox 和
-Retroid Pocket Mini V2 仍无内置模板。基础 Flip2 不自动覆盖 Visionox，Mini 也不自动覆盖 Mini V2。
-
 恢复目录导入支持两种严格格式：Flat Build 的 `rawprogram*.xml` + 主备 GPT + `patch*.xml`，以及
 连续、不重复的 `lun0_complete.bin` 等整 LUN 映像。后者复用 GPT 解码器验证主表头、数组 CRC、GUID、
 分区边界与重叠；备份尾部全零时只登记为 `primary-only`，部分损坏则拒绝。无论资料格式如何，
-模板都必须先绑定现场 Sahara HWID，且写入前仍重新验证实机几何和**完整主备 GPT**。恢复包解析、
-loader 文件校验和合成测试都不构成真机安装证明。
+模板会先绑定现场 Sahara HWID；写入前，安装器重新验证设备的存储几何和完整主备 GPT。
 
 字段与校验规则见 `docs/profile-template.json`（复制后逐项替换 TODO 值；`profileId` 带
 TODO 前缀的档案视为未完成）。要点：
@@ -195,34 +189,9 @@ dotnet publish src/ArmadaInstaller.App/ArmadaInstaller.App.csproj -c Release -r 
   --self-contained true -p:PublishSingleFile=true -o out/publish
 ```
 
-- 当前 0.1.19 源码在指定服务器 Docker 中 **178/178 通过**，包含真实官方镜像、18 个 Flat Build
-  恢复包的 19 个严格映射、Flip2 完整 LUN 包、OpenABL v1.2 misc 设置、中英文资源、安装执行及恢复回归。
-  日志为 `evidence/test-0.1.19.log`；新增一项关于页/恢复文案事实回归，该计数不是 22 款真机验证计数。
+- [v0.1.19 测试报告](TEST-REPORT.md)记录了 Docker 环境下 178/178 项回归测试通过，包含官方镜像、恢复包、OpenABL 设置、中英文资源、安装及恢复流程。
 - 真实资料测试通过环境变量启用：`ARMADA_REAL_IMAGE=<镜像路径> ARMADA_REAL_IMAGE_SHA=<官方 SHA-256>`、
   `ARMADA_RECOVERY_ROOT=<恢复包根目录>`；可选 `ARMADA_RECOVERY_EVIDENCE` 和 `ARMADA_FLIP2_EVIDENCE`
-  用于输出逐项证据。缺少这些路径时对应真实资料测试不执行其断言，不能用这种跳过代替完整验证。
+  用于输出逐项结果。未提供镜像或恢复包时，对应的数据测试会跳过。
 - 已验证镜像：armada-20261109.img.gz（SHA-256 `5e27e294…f6712d9f`），
   解压 30,441,209,856 字节，C# 解析与独立 python 取证逐字一致。
-
-## 8. 当前边界（如实声明）
-
-- Odin3 已有经实机身份、专用 loader 和 LUN/GPT 取证支撑的完整档案。2026-12-05 已在同一台
-  Odin3 上完成 127 region / 360 分块的全局备份，并按 Android 256 GiB、其余空间给 Armada 的计划
-  完成安装写入：ESP、/boot、根卷、主/备份 GPT、userdata 头部清零六项均通过独立回读，新 GPT
-  已解码逐字段核对。详见 `docs/TEST-REPORT.md` 与实机证据
-  `evidence/odin3-live-20261205/install-0.1.13.md`。
-- 安装后观察到同序列 Odin3 的 Android MTP 用户态，用户已在机器上确认刷入成功。默认进入 Android、
-  userdata 清除后进入 OOBE 均为预期交付流程；OOBE 未恢复 ADB 不是安装失败。Armada 可从 OpenABL
-  启动，其实际 Btrfs 扩容与独立恢复流程仍分别属于后续检查项。
-- v0.1.14 的“校验后自动复位 + OOBE 弹窗”由模拟设备完整安装回归覆盖；现有真机成功记录来自
-  v0.1.13，不把它倒写为 v0.1.14 的真机复位证据。
-- Freedom 平板档案与 loader 不再嵌入 EXE，外部非 Armada 档案也不会加载到 9008 目录。当前 22/29
-  内置覆盖中，只有 Odin3 有历史真机安装成功记录；其余 21 个恢复模板仍需要逐机型 Sahara、loader、
-  实机几何/GPT 与 Android OOBE 验收，不能用平板材料或同 SoC 型号替代。
-- 安装流程对镜像的要求与上游一致（三分区 MBR、FAT16 ESP、ext4 /boot、Btrfs root）；
-  32 GiB 根分区是**装机容量规划**规则，不是镜像布局规则（官方镜像根分区 ≈26.87 GiB）。
-- 本原型不做 OTA、不做多镜像管理、不做解锁 bootloader 状态修改。
-- UI 与 Freedom 的已知差异：引导图为原创静态矢量图示（掌机主题，非 Freedom 的平板插画，亦无动画）。
-  界面支持简体中文/英文动态切换；切换语言会作废旧冻结计划。中文安装写入 OpenABL `ZhHans`，英文
-  通过删除 `MenuLanguage` 记录使用上游默认英文。驱动包已随包内置（qcser + Google/Oplus WinUSB），
-  “安装或修复驱动”在平台就绪且内置资产解包完成后即可用。
