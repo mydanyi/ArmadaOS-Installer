@@ -9,12 +9,9 @@ using System.Threading.Tasks;
 namespace ArmadaInstaller.App.Infrastructure;
 
 /// <summary>
-/// The reviewed connection toolchain shipped inside the executable: edl-ng client (MIT, built from
-/// ArmadaOS-Freedom's vendored tools/edl-ng), libusb-1.0.dll (LGPL, pinned nupkg extract), Android
-/// platform-tools 37.0.1 (pinned Google zip), the Qualcomm/Android WinUSB driver packages and the
-/// per-model loader payloads (pins restated from Freedom's reviewed registry). Everything is an
-/// embedded resource; extraction mirrors Freedom's InitializeBundledTools discipline: unpack only,
-/// never execute device commands here.
+/// Bundles edl-ng (MIT, ArmadaOS-Freedom tools/edl-ng), libusb (LGPL, NuGet), Google
+/// platform-tools 37.0.1, Qualcomm/Android drivers and loaders pinned by Freedom's registry.
+/// Extraction does not run device commands.
 /// </summary>
 public sealed class BundledAssets
 {
@@ -51,8 +48,6 @@ public sealed class BundledAssets
             byte[] sourceBytes = await ReadAllAsync(source);
             string sourceSha = Convert.ToHexStringLower(SHA256.HashData(sourceBytes));
 
-            // An existing file is reused only when BOTH length and SHA-256 match the embedded
-            // bytes; a stale, truncated or tampered extraction is repaired automatically.
             if (File.Exists(destination) &&
                 new FileInfo(destination).Length == sourceBytes.LongLength &&
                 await FileHashEqualsAsync(destination, sourceSha))
@@ -73,7 +68,6 @@ public sealed class BundledAssets
         }
     }
 
-    /// <summary>The reviewed device profiles shipped inside the executable (disk profiles win).</summary>
     public static IReadOnlyList<string> EmbeddedProfileJson()
     {
         Assembly assembly = Assembly.GetExecutingAssembly();

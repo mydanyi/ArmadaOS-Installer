@@ -7,7 +7,7 @@ namespace ArmadaInstaller.Core.OpenAbl;
 
 /// <summary>
 /// One verified model/DTB and signed ABL payload lifted from an official Armada ESP.
-/// All properties are get-only; ABL content is exposed as read-only memory owned by this record.
+/// The record owns the ABL payload memory.
 /// </summary>
 public sealed record OpenAblImagePackage
 {
@@ -55,7 +55,6 @@ public sealed record OpenAblImagePackage
     /// Reads <c>dtbs/qcom/{DtbName}.dtb</c> and <c>openabl/{Soc}/abl_signed-{Soc}.elf</c>
     /// plus that ELF's <c>.sha256</c> sidecar. The DTB root model must ordinal-equal DisplayName.
     /// SM7750 deliberately follows this same rule and reads the image's SM7750-named copy directly.
-    /// No filesystem outside the supplied ESP and no device is accessed.
     /// </summary>
     public static OpenAblImagePackage Load(
         Fat16Volume esp,

@@ -7,9 +7,7 @@ using System.Text;
 namespace ArmadaInstaller.App.Infrastructure;
 
 /// <summary>
-/// Writes a diagnostics zip (version, environment summary, profile status, work root, toolchain
-/// presence and the session log). No device serials or personal data are added beyond what the
-/// log already contains.
+/// The diagnostics archive includes the session log as-is; it may contain device serials.
 /// </summary>
 public static class DiagnosticsExporter
 {

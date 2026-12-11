@@ -8,12 +8,8 @@ using System.Threading.Tasks;
 namespace ArmadaInstaller.App.Infrastructure;
 
 /// <summary>
-/// Driver repair through the system <c>pnputil.exe</c> (UAC belongs to the installer process),
-/// using the driver packages unpacked from the executable's reviewed bundled assets
-/// (Qualcomm qcser + Android Google/Oplus WinUSB, the same packages ArmadaOS-Freedom ships).
-/// Discipline carried over from Freedom (GPL-3.0-or-later): the pending-reboot marker is written
-/// BEFORE elevation, exit code 3010 keeps the marker and asks for a manual reboot, and the
-/// software never reboots the machine itself.
+/// Driver repair adapted from ArmadaOS-Freedom (GPL-3.0-or-later). On pnputil exit code 3010,
+/// keep the pending-reboot marker and leave the reboot to the user.
 /// </summary>
 public static class DriverPackageInstaller
 {
@@ -45,8 +41,7 @@ public static class DriverPackageInstaller
         bool needAndroid,
         Action<UiMessage> report)
     {
-        // "Install or repair": with nothing currently missing the button still works as a repair
-        // action and reinstalls every bundled package.
+        // If nothing is missing, reinstall all packages as a repair.
         if (!needQualcomm && !needAndroid)
         {
             needQualcomm = true;

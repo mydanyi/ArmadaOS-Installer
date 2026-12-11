@@ -9,8 +9,7 @@ using System.Windows;
 namespace ArmadaInstaller.App;
 
 /// <summary>
-/// Stable UI language contract. The numeric values intentionally match OpenABL's language field:
-/// English = 0 and Simplified Chinese = 1.
+/// Numeric values must match OpenABL's language field.
 /// </summary>
 public enum InstallerLanguage
 {
@@ -22,8 +21,7 @@ public enum InstallerLanguage
 public sealed record UiMessage(string Key, params object?[] Arguments);
 
 /// <summary>
-/// Application-wide Simplified Chinese / English catalogs. Runtime messages retain their keys so
-/// visible App-owned text can be rendered again when the language changes without restarting.
+/// Retain message keys so visible text can be rendered again after a language change.
 /// </summary>
 public static class Localization
 {
@@ -44,17 +42,14 @@ public static class Localization
     private static readonly Dictionary<string, string> ChineseStrings = LoadCatalog(ChineseLanguage);
     private static readonly Dictionary<string, string> EnglishStrings = LoadCatalog(EnglishLanguage);
 
-    /// <summary>The currently selected language; startup always falls back to Simplified Chinese.</summary>
     public static InstallerLanguage CurrentLanguage { get; private set; } = InstallerLanguage.ChineseSimplified;
 
     public static bool IsChinese => CurrentLanguage == InstallerLanguage.ChineseSimplified;
 
     public static bool IsEnglish => CurrentLanguage == InstallerLanguage.English;
 
-    /// <summary>Stable value for the subsequent OpenABL integration: English 0, Chinese 1.</summary>
     public static int OpenAblLanguageId => (int)CurrentLanguage;
 
-    /// <summary>The persisted culture tag, either zh-CN or en.</summary>
     public static string Language => IsChinese ? ChineseLanguage : EnglishLanguage;
 
     public static string NormalizeLanguage(string? language)
@@ -89,8 +84,7 @@ public static class Localization
         message is null ? string.Empty : FormatKey(message.Key, message.Arguments, 0);
 
     /// <summary>
-    /// Replaces the string resources in the supplied dictionary. XAML uses DynamicResource, so this
-    /// updates static pages, buttons, illustrations, about text and dialog titles immediately.
+    /// DynamicResource bindings pick up these replacements without recreating the windows.
     /// </summary>
     public static void ApplyResources(ResourceDictionary resources)
     {

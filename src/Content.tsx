@@ -104,8 +104,7 @@ function ConfirmInstallModal({
 }
 
 export interface ContentProps {
-  // Optional controlled locale. When omitted, Content keeps detecting and owning
-  // its own locale, so the legacy `<Content />` usage is unchanged.
+  // Without a controlled locale, Content detects its own language.
   locale?: Locale;
   onLocaleChange?: (locale: Locale) => void;
   hideLanguageSelector?: boolean;
@@ -122,8 +121,6 @@ export function Content({ locale: localeProp, onLocaleChange, hideLanguageSelect
 
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [inspectionError, setInspectionError] = useState<ErrorInfo | null>(null);
-  // Detection is manual: nothing is read on mount, and the panel shows the
-  // charger + detect hint until the user presses the button.
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);

@@ -13,7 +13,6 @@ using ArmadaInstaller.Core.Snapshot;
 
 namespace ArmadaInstaller.Core.Recovery;
 
-/// <summary>One completed chunk capture, used for the progress surface.</summary>
 public sealed record BackupChunkProgress(string RegionId, int ChunkIndex, long RawBytes, bool Verified);
 
 /// <summary>
@@ -57,8 +56,7 @@ public static class BackupCapturer
             .Select(lun => new BackupGeometryEntry(lun.Lun, lun.Geometry.SectorSize, lun.Geometry.TotalSectors))
             .ToList();
 
-        // regions and chunks are appended as the capture proceeds; the manifest is rewritten after
-        // every chunk so a crash leaves a partial, honestly-labelled manifest behind.
+        // Persist each chunk so an interrupted capture retains a partial manifest.
         var regions = new List<BackupRegion>();
         var chunks = new List<BackupChunk>();
         var manifest = new BackupManifest(
@@ -74,10 +72,7 @@ public static class BackupCapturer
 
         try
         {
-            // ---- misc head evidence: refuse a device with a pending bootloader command -----------
-            // The misc partition is located by name across the six LUNs (the profile's MiscLun is
-            // only a preferred hint), mirroring Freedom's capture-time Virtual A/B check: a fixed
-            // LUN assumption would silently skip the check on layouts where misc lives elsewhere.
+            // Search by name for Freedom's Virtual A/B check: MiscLun is only a hint.
             LunSnapshot? miscLun = null;
             GptPartition? misc = null;
             foreach (LunSnapshot candidate in snapshot.Luns
@@ -117,7 +112,6 @@ public static class BackupCapturer
 
             manifest.SaveTo(backupDirectory, BackupManifest.StatePartial);
 
-            // ---- GPT fragments of every configured LUN --------------------------------------------
             foreach (LunSnapshot lun in snapshot.Luns)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -142,7 +136,7 @@ public static class BackupCapturer
                     chunkBytes, regions, chunks, manifest, progress, cancellationToken).ConfigureAwait(false);
             }
 
-            // ---- partition payloads (excluded names keep their GPT entry but skip content) --------
+            // Exclusions omit partition content, not GPT entries.
             foreach (LunSnapshot lun in snapshot.Luns)
             {
                 foreach (GptPartition partition in lun.Table.Partitions)
@@ -167,7 +161,6 @@ public static class BackupCapturer
                 }
             }
 
-            // ---- full verification pass before the backup becomes restorable ----------------------
             await VerifyAllChunksAsync(backupDirectory, manifest, regions, chunks, cancellationToken).ConfigureAwait(false);
 
             manifest = manifest with { Chunks = chunks.ToList(), State = BackupManifest.StateComplete };
@@ -245,7 +238,6 @@ public static class BackupCapturer
             byte[] compressed = await File.ReadAllBytesAsync(gzPath, cancellationToken).ConfigureAwait(false);
             string compressedSha = Convert.ToHexStringLower(SHA256.HashData(compressed));
 
-            // Verify what we wrote before it becomes a named chunk.
             await using (FileStream verify = new(gzPath, FileMode.Open, FileAccess.Read, FileShare.None))
             await using (var gunzip = new GZipStream(verify, CompressionMode.Decompress))
             {

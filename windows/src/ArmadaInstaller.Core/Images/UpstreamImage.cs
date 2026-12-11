@@ -22,9 +22,7 @@ public sealed record UpstreamPartitionRange(
     string? VolumeLabel);
 
 /// <summary>
-/// Everything the installer records about one verified official <c>armada-YYYYMMDD.img.gz</c>:
-/// the download hash, the three-partition MBR layout, the ESP identity and file inventory, and the
-/// boot/root filesystem identity evidence. The source file is never modified.
+/// Partition ranges and filesystem metadata read from an official <c>armada-YYYYMMDD.img.gz</c>.
 /// </summary>
 public sealed record UpstreamImageInfo(
     string FilePath,
@@ -41,19 +39,13 @@ public sealed record UpstreamImageInfo(
     string? Version);
 
 /// <summary>
-/// Streams an official Armada image through the gzip decompressor, verifies the archive integrity
-/// and the verified three-partition MBR layout, and lifts the filesystem identity evidence the
-/// install planner needs. Only the checked upstream layout is accepted; anything unexpected fails
-/// with a readable error instead of being guessed at.
+/// Reads the three-partition MBR layout from the gzip stream without modifying the source image.
 /// </summary>
 public static class UpstreamImage
 {
     private const int ImageSectorSize = 512;
     private const long BootLengthBytes = 1024L * 1024 * 1024;        // upstream BOOT_SIZE = 1 GiB
-    // Plan evidence: the verified 20261109 official image root (MBR p3) is 56,330,207 sectors =
-    // ~26.87 GiB by design. The 32 GiB ROOT_MIN is an install *planning* rule (enforced by
-    // InstallPlanner capacity math), not an image layout rule; inspection must accept the
-    // shipped layout as long as the root partition is at least ~26 GiB.
+    // The shipped root image can be smaller than the 32 GiB required on the target disk.
     private const long ImageRootMinimumBytes = 26L * 1024 * 1024 * 1024;
     private const long EspMaximumBytes = 511L * 1024 * 1024;
     private const long EspMinimumBytes = 400L * 1024 * 1024;
@@ -108,7 +100,6 @@ public static class UpstreamImage
         await using var gzip = new GZipStream(source, CompressionMode.Decompress);
         var stream = new CountingDecompressedStream(gzip);
 
-        // ---- LBA0: the MBR and its three partition entries --------------------------------------
         byte[] lba0 = await ReadExactlyAsync(stream, ImageSectorSize, cancellationToken).ConfigureAwait(false);
         if (lba0[510] != 0x55 || lba0[511] != 0xAA)
         {
@@ -143,9 +134,7 @@ public static class UpstreamImage
 
         entries.Sort((left, right) => left.StartSector.CompareTo(right.StartSector));
 
-        // NOTE: the sector counts are uint; every product is widened to long explicitly because a
-        // uint * const-int expression would otherwise be evaluated in 32-bit arithmetic and wrap
-        // for partitions larger than 8 GiB (the exact bug the real 20261109 image exposed).
+        // Widen sector counts before multiplication to avoid 32-bit overflow.
         long espStartByte = (long)entries[0].StartSector * ImageSectorSize;
         long espBytes = (long)entries[0].Sectors * ImageSectorSize;
         long bootStartByte = (long)entries[1].StartSector * ImageSectorSize;
@@ -181,7 +170,6 @@ public static class UpstreamImage
                 $"planning, not image inspection). Parsed MBR: {DescribeEntries(entries)}.");
         }
 
-        // ---- ESP: the FAT16 filesystem with the loader payload -----------------------------------
         stream.SeekTo(espStartByte);
         byte[] espImage = await ReadExactlyAsync(stream, espBytes, cancellationToken).ConfigureAwait(false);
         progress?.Report(stream.Absolute);
@@ -214,7 +202,6 @@ public static class UpstreamImage
             }
         }
 
-        // ---- /boot: the ext4 superblock ----------------------------------------------------------
         stream.SeekTo(bootStartByte + 1024);   // ext4 superblock starts 1024 bytes into the partition
         byte[] ext4Super = await ReadExactlyAsync(stream, 1024, cancellationToken).ConfigureAwait(false);
         ushort ext4Magic = BinaryPrimitives.ReadUInt16LittleEndian(ext4Super.AsSpan(0x38, 2));
@@ -226,7 +213,6 @@ public static class UpstreamImage
         string bootUuid = Convert.ToHexString(ext4Super.AsSpan(0x68, 16));
         string bootLabel = ReadFixedString(ext4Super, 0x78, 16);
 
-        // ---- root: the Btrfs superblock ----------------------------------------------------------
         stream.SeekTo(rootStartByte + 65536);  // btrfs primary superblock sits at byte 64 KiB
         byte[] btrfsSuper = await ReadExactlyAsync(stream, 4096, cancellationToken).ConfigureAwait(false);
         if (Encoding.ASCII.GetString(btrfsSuper, 64, 8) != "_BHRfS_M")
@@ -237,7 +223,6 @@ public static class UpstreamImage
         string rootFsid = Convert.ToHexString(btrfsSuper.AsSpan(32, 16));
         long rootFsTotalBytes = BinaryPrimitives.ReadInt64LittleEndian(btrfsSuper.AsSpan(112, 8));
 
-        // ---- optional full-stream validation -----------------------------------------------------
         long? decompressed = null;
         if (fullValidation)
         {
@@ -331,8 +316,6 @@ public static class UpstreamImage
     }
 
     public sealed record ExtractedRange(string Path, long LengthBytes, string Sha256);
-
-    // ------------------------------------------------------------------ stream plumbing
 
     /// <summary>
     /// Forward-only wrapper over the gzip stream that tracks the absolute offset in the decompressed
@@ -460,10 +443,6 @@ public static class UpstreamImage
         return Encoding.UTF8.GetString(buffer, offset, end - offset);
     }
 
-    /// <summary>
-    /// Renders the parsed MBR entries as one diagnostic string so layout rejections carry the
-    /// numbers that were actually read (index, type, first sector, sector count, byte length).
-    /// </summary>
     private static string DescribeEntries(
         IReadOnlyList<(int Index, uint StartSector, uint Sectors, byte Type)> entries) =>
         string.Join(

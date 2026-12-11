@@ -15,8 +15,7 @@ public enum EdlLoaderKind
 }
 
 /// <summary>
-/// One reviewed loader payload of a trusted EDL profile. Metadata only: nothing here is read from,
-/// staged into or uploaded to a device.
+/// Expected archive location, length and digest of a loader payload.
 /// </summary>
 public sealed class DeviceLoaderMaterial
 {
@@ -62,7 +61,6 @@ public sealed class DeviceStorageConfig
     public int UserdataLun { get; init; }
 }
 
-/// <summary>Rescue backup coverage rules, limited by real-device evidence.</summary>
 public sealed class DeviceBackupConfig
 {
     /// <summary>
@@ -87,7 +85,6 @@ public sealed class DeviceBackupConfig
     };
 }
 
-/// <summary>Android initialization behaviour after a restore, limited by reviewed firmware evidence.</summary>
 public sealed class DeviceAndroidInitConfig
 {
     /// <summary>
@@ -99,7 +96,6 @@ public sealed class DeviceAndroidInitConfig
     /// <summary>LUN carrying the misc partition used for the BCB.</summary>
     public int MiscLun { get; init; }
 
-    /// <summary>Exact name of the misc partition.</summary>
     public string MiscPartitionName { get; init; } = "misc";
 
     /// <summary>Byte offset of the BCB inside the misc partition (the Android standard is 32768).</summary>
@@ -107,13 +103,8 @@ public sealed class DeviceAndroidInitConfig
 }
 
 /// <summary>
-/// One immutable, reviewed EDL device profile, loaded from a JSON document under <c>windows/profiles/</c>.
-/// <para>
-/// Unlike the Freedom static registry, profiles are data: the installer ships or reads them, and the
-/// catalog accepts only complete, internally consistent entries. A complete profile is still checked
-/// against the actual device identity before any device work; completeness describes the static
-/// configuration only.
-/// </para>
+/// EDL configuration from <c>windows/profiles/</c>. A complete profile still requires a live
+/// identity check before use.
 /// </summary>
 public sealed class DeviceProfile
 {
@@ -342,16 +333,13 @@ public sealed class DeviceProfile
 }
 
 /// <summary>
-/// Registry of the device profiles this installer accepts. The catalog starts empty and is filled
-/// from <c>windows/profiles/*.json</c> at startup (or by tests); the EDL detection maps a reported
-/// hardware id through it. Only complete profiles are ever returned.
+/// Catalog of EDL profiles loaded from <c>windows/profiles/*.json</c>.
 /// </summary>
 public static class DeviceProfileCatalog
 {
     private static readonly object Gate = new();
     private static readonly List<DeviceProfile> Profiles = new();
 
-    /// <summary>Replaces the catalog content; used at startup and by tests.</summary>
     public static void ReplaceAll(IEnumerable<DeviceProfile> profiles)
     {
         ArgumentNullException.ThrowIfNull(profiles);

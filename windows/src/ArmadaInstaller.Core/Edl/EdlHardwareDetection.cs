@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/GlobalEdlDetection.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -34,20 +32,8 @@ public sealed record EdlRawIdentity(
     string FullHardwareId);
 
 /// <summary>
-/// Automatic EDL profile detection over the offline 9008 route: one reviewed client command reports the
-/// hardware id of the present device, and that id selects exactly one complete built-in profile.
-/// <para>
-/// The result is a profile candidate, not a device proof. It says that the single present
-/// <c>VID_05C6/PID_9008</c> instance kept the same PnP instance id and bus serial across the identify
-/// command, that the command exited 0 with the reviewed identity line, and that the reported hardware id is
-/// the full hardware id of one built-in profile. Official Armada support is checked separately before
-    /// loader upload. This result says nothing about Firehose readiness, a loaded loader,
-/// firmware or build identity, and no retry or fallback route exists here.
-/// </para>
-/// <para>
-/// Exactly one external command is issued, without any loader argument: no loader, read, write, reset, ADB
-/// or Firehose operation is reachable from this class.
-/// </para>
+/// Identifies the sole 9008 endpoint through Sahara without uploading a loader.
+/// A matching hardware ID does not establish official Armada support or Firehose readiness.
 /// </summary>
 public static class EdlHardwareDetection
 {
@@ -59,7 +45,6 @@ public static class EdlHardwareDetection
     private const string ZeroHardwareId = "0000000000000000";
     private const string BroadcastHardwareId = "FFFFFFFFFFFFFFFF";
 
-    /// <summary>The fixed, finite timeout of the single identify command.</summary>
     private static readonly TimeSpan IdentifyTimeout = TimeSpan.FromSeconds(30);
 
     /// <summary>
@@ -71,37 +56,22 @@ public static class EdlHardwareDetection
         RegexOptions.CultureInvariant);
 
     /// <summary>
-    /// Detects the built-in EDL profile of the single present 9008 device by reading that endpoint, running
-    /// exactly one <c>identify</c> command, and mapping the reported full hardware id through
-    /// <see cref="DeviceProfileCatalog.GetProfiles"/>.
-    /// <para>
-    /// The endpoint is read before the process, so an absent, ambiguous or serial-less device fails without
-    /// starting anything, and a caller expectation is enforced at that first read. The command is then the
-    /// fixed argv <c>--pid 9008 --loglevel Debug identify</c> with a 30 second timeout, run once in the
-    /// client's own directory. Afterwards the endpoint is read again and must still be the same PnP instance
-    /// with the same bus serial, which must also equal the serial the command reported.
-    /// </para>
-    /// <para>
-    /// Only standard output is parsed. A single exact identity line is accepted, ordinary tool log lines may
-    /// be interleaved, and any duplicated, prefixed, suffixed or otherwise malformed variant is rejected
-    /// instead of partially parsed. A non-zero exit code is a failure regardless of what was printed. Zero and
-    /// broadcast serials or hardware ids, and a hardware id that matches no profile or more than one, are
-    /// rejected; no firmware, CID or loader-based substitute is ever attempted.
-    /// </para>
+    /// Returns the unique complete profile matching the full hardware ID. The PnP instance and bus
+    /// serial must remain unchanged across the single identify command; the reported Sahara serial
+    /// must match the bus serial. Zero and broadcast identifiers are rejected.
     /// </summary>
     /// <param name="clientPath">
     /// Fully qualified path of the staged EDL client. The file must exist; its content is not read or pinned
     /// here because the caller already loaded it through <see cref="EdlToolchain.LoadAsync"/>.
     /// </param>
-    /// <param name="runner">Process boundary; the fake in tests never starts a real client.</param>
-    /// <param name="discovery">Read-only endpoint source; <c>ReadPresent</c> is used twice.</param>
+    /// <param name="runner">Runner for the staged EDL client.</param>
+    /// <param name="discovery">Endpoint source for the before and after identity checks.</param>
     /// <param name="expectedBusSerialHex">
     /// Optional caller expectation: exactly eight hex digits, never trimmed, enforced at the first endpoint
     /// read before any command exists.
     /// </param>
     /// <param name="cancellationToken">
-    /// Caller cancellation; it is checked before the first read, before the command and before the second read,
-    /// and surfaces as <see cref="OperationCanceledException"/> unchanged.
+    /// Cancels identification.
     /// </param>
     /// <returns>The single complete built-in profile whose full hardware id was reported.</returns>
     /// <exception cref="ArgumentException"><paramref name="clientPath"/> is blank or not fully qualified.</exception>
@@ -216,10 +186,8 @@ public static class EdlHardwareDetection
     }
 
     /// <summary>
-    /// Reads the single exact identity line from standard output. Every line containing the marker must be a
-    /// complete, well-formed identity line; zero such lines and more than one are both rejected, so a
-    /// lookalike cannot stand in for a missing marker and a duplicated line cannot be deduplicated into one.
-    /// The serial and hardware id are returned uppercase, the same form <see cref="EdlClient"/> uses.
+    /// Exactly one stdout line may contain the marker and it must match the complete identity format.
+    /// Returns the serial and hardware ID in uppercase.
     /// </summary>
     private static (string SerialHex, string HardwareIdHex) ReadIdentity(string? standardOutput)
     {
@@ -231,7 +199,6 @@ public static class EdlHardwareDetection
         {
             string line = rawLine.TrimEnd('\r');
 
-            // Ordinary tool log lines are ignored; only a line carrying the marker is judged.
             if (line.IndexOf(IdentityMarker, StringComparison.Ordinal) < 0)
             {
                 continue;

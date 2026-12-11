@@ -8,17 +8,10 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// FAT16 ESP read/rebuild coverage: BPB round-trips at 512/4096-byte sectors, cluster-chain reads
-/// (exact-cluster, multi-cluster and partial-tail sizes), LFN plus subdirectory trees, short-name
-/// conflict resolution, the 501 MiB → 512 MiB rebuild with preserved volume id, and the documented
-/// failure boundaries (capacity, malformed BPB, duplicate paths, invalid geometry).
-/// </summary>
 public sealed class Fat16Tests
 {
     private const long MiB = 1024 * 1024;
 
-    // ------------------------------------------------------------------ format / parse identity
 
     [Fact]
     public void Format_then_parse_roundtrips_bpb_identity()
@@ -60,7 +53,6 @@ public sealed class Fat16Tests
         Assert.Equal(size, entry.Size);
     }
 
-    // ------------------------------------------------------- trees, long names, conflicts
 
     [Fact]
     public void Subdirectories_long_names_and_conflicts_roundtrip()
@@ -123,7 +115,6 @@ public sealed class Fat16Tests
         Assert.Equal(kernel, volume.ReadFile("/KERNEL.BIN"));
     }
 
-    // ------------------------------------------------------- 501 MiB → 512 MiB rebuild
 
     [Fact]
     public void CopyPreservingVolumeId_rebuilds_tree_with_same_volume_id()
@@ -177,7 +168,6 @@ public sealed class Fat16Tests
         }
     }
 
-    // ------------------------------------------------------------------ failure boundaries
 
     [Fact]
     public void WriteFile_beyond_capacity_throws_IOException()

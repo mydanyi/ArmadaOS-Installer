@@ -5,7 +5,6 @@ using System.Security.Cryptography;
 
 namespace ArmadaInstaller.Core.Tests.Support;
 
-/// <summary>One observed device-side command; the tests assert on these records.</summary>
 public sealed record SimulatedDeviceCommand(
     string Op,
     int Lun,
@@ -99,11 +98,6 @@ internal sealed class SparseLun
     }
 }
 
-/// <summary>
-/// An in-memory sparse UFS device standing in for the real 9008 target. The simulated runner
-/// mutates only this device, and the tests inspect its command log, so every assertion about
-/// "what reached the device" is grounded in the same state the session layer produced.
-/// </summary>
 public sealed class SimulatedEdlDevice
 {
     public const int LunCount = 6;

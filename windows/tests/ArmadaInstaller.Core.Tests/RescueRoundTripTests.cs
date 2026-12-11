@@ -13,13 +13,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Plan task 2: capture the factory layout, perturb the simulated disk and its GPT, restore from
-/// the backup, and compare every covered partition, the GPT fingerprints and the BCB. Also covers:
-/// another device of the same model, geometry mismatch, corrupted current GPT, tampered chunks,
-/// hash/length errors, missing chunks, partial-state manifests, and the no-write guarantee on
-/// preflight failures.
-/// </summary>
 public sealed class RescueRoundTripTests
 {
     private static async Task<(TestRig Rig, DeviceSnapshot Snapshot)> CreateCapturedRigAsync()
@@ -149,7 +142,6 @@ public sealed class RescueRoundTripTests
         var (rig, snapshot) = await CreateCapturedRigAsync();
         using (rig)
         {
-            // 1. Capture the pristine factory state.
             string backupDir = Path.Combine(rig.TempRoot, "backup");
             BackupManifest manifest = await BackupCapturer.CaptureAsync(
                 rig.Session, snapshot, backupDir, chunkBytes: 1024 * 1024);
@@ -157,7 +149,6 @@ public sealed class RescueRoundTripTests
             byte[] pristineBoot = rig.Device.ReadSectors(1, snapshot.FindPartition(1, "boot_a")!.StartSector, 16);
             byte[] pristineModem = rig.Device.ReadSectors(1, snapshot.FindPartition(1, "modem_a")!.StartSector, 16);
 
-            // 2. Perturb the device: partition content, the userdata head and both GPT copies.
             GptPartition boot = snapshot.FindPartition(1, "boot_a")!;
             rig.Device.FillBytes(1, boot.StartSector * 512, Enumerable.Repeat((byte)0xDE, 8192).ToArray());
 
@@ -169,8 +160,6 @@ public sealed class RescueRoundTripTests
             rig.Device.FillBytes(1, 0, Enumerable.Repeat((byte)0x00, 34 * sectorSize).ToArray());
             rig.Device.FillBytes(1, (total - 34) * sectorSize, Enumerable.Repeat((byte)0x00, 34 * sectorSize).ToArray());
 
-            // 3. Open, prepare and execute the restore (session still proven; new session for the
-            //    bare probes is not needed — the same session re-probes LBA 0 raw).
             VerifiedBackup backup = RestoreFlow.OpenBackup(backupDir);
             string scratch = rig.NewScratchDirectory("restore-scratch");
             RestorePlan plan = await RestoreFlow.PrepareRestoreAsync(backup, rig.Session, scratch);
@@ -180,20 +169,16 @@ public sealed class RescueRoundTripTests
             Assert.True(result.GptVerified);
             Assert.True(result.BcbWritten);
 
-            // 4. The covered partitions match the pristine capture.
             Assert.Equal(pristineBoot, rig.Device.ReadSectors(1, boot.StartSector, 16));
             Assert.Equal(pristineModem, rig.Device.ReadSectors(1, snapshot.FindPartition(1, "modem_a")!.StartSector, 16));
 
-            // 5. The GPT is restored: both fragments decode and match the manifest fingerprints.
             GptTable restored = await DeviceSnapshotProbe.RereadGptAsync(rig.Session, 1, scratch);
             Assert.Equal(
                 manifest.Regions.First(region => region.Id == "gpt_lun1_primary").GptFingerprint,
                 restored.SourceFingerprint);
 
-            // 6. Excluded content was never restored: the userdata garbage is untouched.
             Assert.Equal(userdataGarbage, rig.Device.ReadSectors(1, userdata.StartSector, 8));
 
-            // 7. The BCB landed at the head of misc with the wipe-data recovery message.
             GptPartition misc = snapshot.FindPartition(1, "misc")!;
             byte[] bcb = rig.Device.ReadSectors(1, misc.StartSector, 4);
             Assert.Equal("boot-recovery", Encoding.ASCII.GetString(bcb, 0, 13).TrimEnd('\0'));
@@ -251,7 +236,7 @@ public sealed class RescueRoundTripTests
             InvalidOperationException failure = await Assert.ThrowsAsync<InvalidOperationException>(
                 () => RestoreFlow.PrepareRestoreAsync(backup, rig.Session, scratch));
             Assert.Contains("另一台设备", failure.Message);
-            Assert.Equal(0, rig.Device.WriteCommandCount); // identity refused everything before any command
+            Assert.Equal(0, rig.Device.WriteCommandCount);
         }
     }
 
@@ -336,7 +321,6 @@ public sealed class RescueRoundTripTests
             string backupDir = Path.Combine(rig.TempRoot, "backup");
             await BackupCapturer.CaptureAsync(rig.Session, snapshot, backupDir, chunkBytes: 1024 * 1024);
 
-            // Missing chunk.
             VerifiedBackup backup = RestoreFlow.OpenBackup(backupDir);
             string victim = Path.Combine(backupDir, backup.Manifest.Chunks.First().File);
             File.Delete(victim);

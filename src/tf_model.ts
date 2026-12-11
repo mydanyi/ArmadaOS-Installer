@@ -1,18 +1,14 @@
-// Pure decision helpers for the TF-card library UI. The component calls these
-// so the review/confirmation policy is testable without rendering React.
 
 import type { TranslationKey } from "./i18n";
 import type { TfCard, TfPlan, TfStatus } from "./tf_types";
 
 const GIB = 1024 ** 3;
 
-// Bytes -> GiB rounded to one decimal, or null when the backend omitted it.
 export function bytesToGib(bytes: number | null | undefined): number | null {
   if (typeof bytes !== "number" || !Number.isFinite(bytes) || bytes < 0) return null;
   return Math.round((bytes / GIB) * 10) / 10;
 }
 
-// A card can only be acted on when the backend described it (never blocked).
 export function isReviewableCard(card: TfCard | null | undefined): boolean {
   return !!card && (card.state === "pending" || card.state === "connected" || card.state === "recovery");
 }
@@ -92,7 +88,6 @@ export function libraryComplete(status: TfStatus | null): boolean {
   return libraryResult(status) === "registered";
 }
 
-// The success screen message key: registered vs waiting for Steam.
 export function successBodyKey(status: TfStatus | null): TranslationKey {
   return libraryResult(status) === "registered" ? "tf.success.registered" : "tf.success.pending";
 }

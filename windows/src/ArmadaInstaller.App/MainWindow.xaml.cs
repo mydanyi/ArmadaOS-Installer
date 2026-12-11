@@ -12,10 +12,8 @@ using ArmadaInstaller.Core.Edl;
 namespace ArmadaInstaller.App;
 
 /// <summary>
-/// Shell of the prototype: environment preparation → function cards → per-function step wizard.
-/// View structure, palette and step-navigation discipline follow ArmadaOS-Freedom's installer
-/// (GPL-3.0-or-later, pinned 8742b1b); all device work still goes through the shared
-/// <see cref="AppDeviceContext"/> and frozen Core plans.
+/// Window layout, palette and wizard navigation adapted from ArmadaOS-Freedom's installer
+/// (GPL-3.0-or-later, 8742b1b).
 /// </summary>
 public partial class MainWindow : Window
 {
@@ -38,7 +36,6 @@ public partial class MainWindow : Window
     /// <summary>Current palette choice, shared with owned dialogs for native title-bar tinting.</summary>
     public bool IsDarkTheme => _dark;
 
-    /// <summary>Stable install-flow language values: English 0, Simplified Chinese 1.</summary>
     public InstallerLanguage CurrentLanguage => Localization.CurrentLanguage;
     public bool IsChinese => Localization.IsChinese;
     public int OpenAblLanguageId => Localization.OpenAblLanguageId;
@@ -63,8 +60,6 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await RunEnvironmentChecksAsync();
     }
 
-    // ------------------------------------------------------------------ theme
-
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
@@ -77,8 +72,7 @@ public partial class MainWindow : Window
                 UriKind.Relative),
         };
 
-        // The palette lives in APPLICATION resources so every window (main, about, dialogs)
-        // resolves the same brushes; slot 0 is always the active theme, styles follow.
+        // Keep the theme at index 0 so owned dialogs share it and style dictionaries stay in place.
         var merged = Application.Current.Resources.MergedDictionaries;
         for (int index = merged.Count - 1; index >= 0; index--)
         {
@@ -128,8 +122,6 @@ public partial class MainWindow : Window
         ApplyTheme();
         RefreshStepVisuals();
     }
-
-    // ------------------------------------------------------------------ views
 
     private void ShowEnvironment()
     {
@@ -217,13 +209,9 @@ public partial class MainWindow : Window
 
     private void OnEnvNext(object sender, RoutedEventArgs e) => ShowHome();
 
-    // ------------------------------------------------------------------ wizard navigation
-
     private void ShowStep(int step)
     {
         _step = step;
-        // Collapse every function's panels first: switching functions must not leave the
-        // previous wizard's step content visible underneath the new one.
         foreach (string prefix in new[] { "I", "B", "R" })
         {
             for (int index = 0; index < 3; index++)
@@ -372,8 +360,6 @@ public partial class MainWindow : Window
         }
     }
 
-    // ------------------------------------------------------------------ guidance card
-
     private string[] GuideSceneKeys() => _function switch
     {
         "restore" => new[] { "Guide.RestoreScene1", "Guide.RestoreScene2", "Guide.RestoreScene3" },
@@ -391,8 +377,6 @@ public partial class MainWindow : Window
         SetText(GuideChipText1, chipKeys[1]);
         SetText(GuideChipText2, chipKeys[2]);
         SetText(GuideSceneText, sceneKeys[_guidePage]);
-        // Show the matching vector illustration: A1-A3 for the Android-first install/backup
-        // path, R1-R3 for the dual-path restore flow.
         string activeScene = (_function == "restore" ? "SceneR" : "SceneA") + (_guidePage + 1);
         foreach (string name in new[] { "SceneA1", "SceneA2", "SceneA3", "SceneR1", "SceneR2", "SceneR3" })
         {
@@ -454,8 +438,6 @@ public partial class MainWindow : Window
         _guideCollapsed = !_guideCollapsed;
         RenderGuide();
     }
-
-    // ------------------------------------------------------------------ shell services
 
     private void OnOpenBilibili(object sender, RoutedEventArgs e) => OpenUrl(BilibiliUrl);
 
@@ -541,8 +523,6 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
-
-    // ------------------------------------------------------------------ flow plumbing shared with partials
 
     private CancellationTokenSource? _flowCancellation;
 

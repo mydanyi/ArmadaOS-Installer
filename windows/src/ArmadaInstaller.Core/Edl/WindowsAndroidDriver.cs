@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/WindowsAndroidDriver.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;

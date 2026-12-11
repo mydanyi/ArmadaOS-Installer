@@ -1,9 +1,6 @@
 ﻿// Adapted from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/EdlToolchain.cs,
-// GPL-3.0-or-later). The staging discipline is carried over: one fresh GUID directory, manifest
-// as the first archive entry, strict outer-entry allowlist, per-file length and SHA-256 checks,
-// and removal of the owned directory on failure or dispose. The fixed compiled-in pins were
-// replaced by the manifest itself plus the device profile's reviewed loader materials.
+// GPL-3.0-or-later).
 
 using System;
 using System.Collections.Generic;
@@ -19,9 +16,8 @@ using System.Threading.Tasks;
 namespace ArmadaInstaller.Core.Edl;
 
 /// <summary>
-/// Staged, fully verified EDL toolchain. The loader owns exactly one fresh <c>edl-toolchain-GUID</c>
-/// directory beneath the caller's explicit work root. It never launches processes, touches devices,
-/// downloads anything or modifies its source archive.
+/// Owns a fresh <c>edl-toolchain-GUID</c> directory under the caller's work root.
+/// The directory is removed on staging failure or disposal.
 /// </summary>
 public sealed class EdlToolchain : IDisposable
 {

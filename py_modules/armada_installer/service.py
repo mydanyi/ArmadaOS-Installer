@@ -168,8 +168,6 @@ class InstallerService:
         self._token = None
         self._snapshot = None
 
-    # -- inspection ---------------------------------------------------------
-
     def inspect(self):
         with self._lock:
             return self._inspect()
@@ -205,8 +203,6 @@ class InstallerService:
             return seen
         seen["can_install"] = True
         return seen
-
-    # -- preparation --------------------------------------------------------
 
     def prepare(self, android_gib=None):
         with self._lock:
@@ -247,8 +243,6 @@ class InstallerService:
                     "mode": mode, "android_gib": plan_android, "android_current_gib": plan_current,
                     "linux_gib": linux_gib, "partition_names": snapshot["partition_names"],
                     "power": seen["power"]}
-
-    # -- start --------------------------------------------------------------
 
     def start(self, token, confirmed=False):
         if confirmed is not True:
@@ -302,10 +296,7 @@ class InstallerService:
         return argv
 
     def _reset_unit(self, state):
-        # Only ever touches this plugin's own fixed unit, and never ignores a real error.
-        # Exactly one command: a failed transient unit must be cleared with reset-failed,
-        # because stopping it first can unload the unit and make a following reset-failed
-        # fail against a unit that no longer exists.
+        # Stopping a failed transient unit can unload it before reset-failed runs.
         argv = (["systemctl", "reset-failed", UNIT] if state == "failed"
                 else ["systemctl", "stop", UNIT])
         result = self._systemctl(argv)
@@ -327,8 +318,6 @@ class InstallerService:
                 pass
         except OSError as error:
             raise InstallerError("launch_failed", f"could not reset the installer log: {error}") from error
-
-    # -- status -------------------------------------------------------------
 
     def status(self):
         with self._lock:
@@ -367,8 +356,6 @@ class InstallerService:
                     return phase
         return "working" if state == "running" else ""
 
-    # -- power off ----------------------------------------------------------
-
     def poweroff(self):
         with self._lock:
             if _state_of(self._show()) != "succeeded":
@@ -382,9 +369,6 @@ class InstallerService:
                 raise InstallerError("poweroff_failed", detail)
 
 
-# ---------------------------------------------------------------------------
-# TF library: read-only inspection and prepared plans
-# ---------------------------------------------------------------------------
 
 DEFAULT_TF_SYSFS = Path("/sys")
 DEFAULT_TF_RUNTIME = Path("/run/armada-installer-tf")
@@ -477,8 +461,6 @@ class TfLibraryService:
         self._token = None
         self._plan = None
 
-    # -- paths --------------------------------------------------------------
-
     @property
     def _plan_path(self):
         return self._runtime / tf_state.PLAN_NAME
@@ -490,8 +472,6 @@ class TfLibraryService:
     @property
     def _log_path(self):
         return self._runtime / tf_state.LOG_NAME
-
-    # -- public API ---------------------------------------------------------
 
     def inspect(self):
         with self._lock:
@@ -581,8 +561,6 @@ class TfLibraryService:
                     "library_requested": bool(record.get("library_requested")),
                     "library_registered": bool(record.get("library_registered")),
                     "library_pending": bool(record.get("library_pending"))}
-
-    # -- helpers ------------------------------------------------------------
 
     def _ensure_unchanged(self, plan, seen):
         from . import tf_inspection

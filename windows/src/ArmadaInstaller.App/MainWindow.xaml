@@ -8,7 +8,6 @@
         Background="{DynamicResource CanvasBrush}">
   <DockPanel>
 
-    <!-- ================= Header ================= -->
     <Border DockPanel.Dock="Top" Padding="24,16,24,10">
       <Grid>
         <Grid.ColumnDefinitions>
@@ -48,7 +47,6 @@
       </Grid>
     </Border>
 
-    <!-- ================= Footer ================= -->
     <Border DockPanel.Dock="Bottom" Background="{DynamicResource SurfaceBrush}"
             BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="20,10">
       <Grid>
@@ -82,10 +80,8 @@
       </Grid>
     </Border>
 
-    <!-- ================= Views ================= -->
     <Grid Margin="24,4,24,8">
 
-      <!-- Environment and drivers view -->
       <ScrollViewer x:Name="EnvironmentView" VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Environment.Title}" />
@@ -127,7 +123,6 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- Home function cards view -->
       <ScrollViewer x:Name="HomeView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
         <StackPanel>
           <Grid>
@@ -177,7 +172,6 @@
         </StackPanel>
       </ScrollViewer>
 
-      <!-- Wizard view -->
       <Grid x:Name="WizardView" Visibility="Collapsed">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="196" />
@@ -265,13 +259,12 @@
                 <Border x:Name="GuideBody" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="10"
                         Padding="18,16" Margin="0,12,0,0">
                   <StackPanel>
-                    <!-- 原创矢量图示（掌机安卓路径；纯 UI 示意，非真实截图）。颜色走主题笔刷，深浅色一起切换。 -->
                     <Border Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource StrokeBrush}"
                             BorderThickness="1" CornerRadius="10" Padding="4" Height="200" ClipToBounds="True">
                       <Viewbox Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Grid Width="680" Height="220">
 
-                          <!-- ===== A1 连接安卓：掌机（关于设备·版本号×7）─USB─电脑 ===== -->
+                          <!-- A1：在关于设备页连点版本号七次 -->
                           <Canvas x:Name="SceneA1" Width="680" Height="220" IsHitTestVisible="False">
                             <!-- 掌机机身 -->
                             <Border Canvas.Left="34" Canvas.Top="46" Width="276" Height="132" CornerRadius="30"
@@ -324,7 +317,7 @@
                             <TextBlock Canvas.Left="470" Canvas.Top="192" Text="{DynamicResource Guide.ThisComputer}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
                           </Canvas>
 
-                          <!-- ===== A2 授权调试：掌机弹出「允许 USB 调试？」 ===== -->
+                          <!-- A2：授权 USB 调试 -->
                           <Canvas x:Name="SceneA2" Width="680" Height="220" IsHitTestVisible="False" Visibility="Collapsed">
                             <Border Canvas.Left="120" Canvas.Top="40" Width="440" Height="140" CornerRadius="30"
                                     Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="2" />
@@ -359,7 +352,7 @@
                             <TextBlock Canvas.Left="248" Canvas.Top="192" Text="{DynamicResource Guide.AndroidAuthorizationHint}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
                           </Canvas>
 
-                          <!-- ===== A3 指令进 9008：电脑发 adb reboot edl → 掌机黑屏 9008 ===== -->
+                          <!-- A3：通过 adb reboot edl 进入 9008 -->
                           <Canvas x:Name="SceneA3" Width="680" Height="220" IsHitTestVisible="False" Visibility="Collapsed">
                             <!-- 电脑 + 命令 -->
                             <Border Canvas.Left="40" Canvas.Top="56" Width="180" Height="108" CornerRadius="8"
@@ -395,7 +388,7 @@
                             </Border>
                           </Canvas>
 
-                          <!-- ===== R1 连接设备：掌机─USB─电脑（双路径） ===== -->
+                          <!-- R1：通过 USB 连接掌机 -->
                           <Canvas x:Name="SceneR1" Width="680" Height="220" IsHitTestVisible="False" Visibility="Collapsed">
                             <Border Canvas.Left="34" Canvas.Top="46" Width="276" Height="132" CornerRadius="30"
                                     Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="2" />
@@ -433,7 +426,7 @@
                             <TextBlock Canvas.Left="470" Canvas.Top="192" Text="{DynamicResource Guide.ThisComputer}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
                           </Canvas>
 
-                          <!-- ===== R2 进入 9008：掌机黑屏 + 9008 端口 ===== -->
+                          <!-- R2：掌机黑屏，出现 9008 端口 -->
                           <Canvas x:Name="SceneR2" Width="680" Height="220" IsHitTestVisible="False" Visibility="Collapsed">
                             <Border Canvas.Left="120" Canvas.Top="40" Width="440" Height="140" CornerRadius="30"
                                     Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="2" />
@@ -452,7 +445,7 @@
                             <TextBlock Canvas.Left="214" Canvas.Top="192" Text="{DynamicResource Guide.DeviceManager9008}" FontSize="10.5" Foreground="{DynamicResource MutedBrush}" />
                           </Canvas>
 
-                          <!-- ===== R3 等待识别：电脑核验设备身份 ===== -->
+                          <!-- R3：核验设备身份 -->
                           <Canvas x:Name="SceneR3" Width="680" Height="220" IsHitTestVisible="False" Visibility="Collapsed">
                             <Border Canvas.Left="150" Canvas.Top="44" Width="380" Height="128" CornerRadius="8"
                                     Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="2">
@@ -494,7 +487,7 @@
               </StackPanel>
             </Border>
 
-            <!-- ===== install steps ===== -->
+            <!-- Install -->
             <StackPanel x:Name="IStep0" Visibility="Collapsed">
               <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Flow.ConnectTitle}" />
               <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,14"
@@ -551,7 +544,7 @@
                   </StackPanel></StackPanel></Border>
             </StackPanel>
 
-            <!-- ===== backup steps ===== -->
+            <!-- Backup -->
             <StackPanel x:Name="BStep0" Visibility="Collapsed">
               <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Flow.ConnectTitle}" />
               <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,14"
@@ -598,7 +591,7 @@
                   </StackPanel></StackPanel></Border>
             </StackPanel>
 
-            <!-- ===== restore steps ===== -->
+            <!-- Restore -->
             <StackPanel x:Name="RStep0" Visibility="Collapsed">
               <TextBlock Style="{StaticResource H1}" Text="{DynamicResource Restore.DetectTitle}" />
               <TextBlock Style="{StaticResource Body}" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,14"
@@ -649,7 +642,6 @@
                   </StackPanel></StackPanel></Border>
             </StackPanel>
 
-            <!-- ===== per-module log & evidence (only the active function's card is shown) ===== -->
             <Border x:Name="InstallLogCard" Style="{StaticResource CardBorder}" Margin="0,14,0,0" Visibility="Collapsed">
               <Expander Header="{DynamicResource Logs.Install}" IsExpanded="True"
                         Foreground="{DynamicResource MutedBrush}" FontSize="12">
@@ -673,7 +665,6 @@
         </ScrollViewer>
       </Grid>
 
-      <!-- ================= ABOUT PAGE (returns to previous view) ================= -->
       <ScrollViewer x:Name="AboutView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="26,22,26,22">
         <StackPanel MaxWidth="860" HorizontalAlignment="Left">
           <Button x:Name="BtnAboutBack" Style="{StaticResource GhostButton}" Content="{DynamicResource Common.Back}"

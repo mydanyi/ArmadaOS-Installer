@@ -3,8 +3,7 @@
 Covers ``validate_handoff`` and ``validate_layout`` acceptance of the schema3
 ``identity_mode == "volume"`` / ``allocation_mode == "mixed"`` handoff whose
 ``card_cid`` is explicitly null, while keeping every guard in force and
-preserving the legacy schema1 behaviour.  Reuses the fixtures defined in
-``test_tf_card``.
+preserving the legacy schema1 behaviour.
 """
 
 import pathlib

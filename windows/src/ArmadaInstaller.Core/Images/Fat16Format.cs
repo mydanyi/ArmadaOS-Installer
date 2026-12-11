@@ -1,10 +1,3 @@
-// FAT16 formatter and file writer for the Armada Windows installer.
-//
-// Format lays out a brand-new volume (16-bit FATs, two copies, 512 root entries, 1 reserved
-// sector) and picks the smallest FAT that still covers every data cluster, so the data area is
-// used as fully as the FAT16 65524-cluster limit allows. WriteFile adds files (with VFAT long
-// names and automatic intermediate directories) into such an image; clusters are allocated
-// first-fit, scanning the FAT linearly from its head.
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;

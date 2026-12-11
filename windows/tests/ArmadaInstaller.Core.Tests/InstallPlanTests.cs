@@ -13,11 +13,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Plan task 3: upstream rules for the capacity slider (Android minimum, 32 GiB root minimum,
-/// MiB alignment, reserve arithmetic), partition numbering, and the GPT round trip the install
-/// commits. All numbers come from the frozen plan records — the UI and the executor share them.
-/// </summary>
 public sealed class InstallPlanTests
 {
     private static async Task<(TestRig Rig, DeviceSnapshot Snapshot)> CreateFactoryRigAsync()
@@ -174,7 +169,6 @@ public sealed class InstallPlanTests
             rig.Device.WriteSectors(1, 0, primary);
             rig.Device.WriteSectors(1, totalSectors - backup.Length / sectorSize, backup);
 
-            // Re-snapshot with the new table.
             GptTable updated = await DeviceSnapshotProbe.RereadGptAsync(rig.Session, 1, rig.NewScratchDirectory("recheck"));
             var newLun = new LunSnapshot(1, snapshot.Lun(1).Geometry,
                 snapshot.Lun(1).PrimaryFragment, snapshot.Lun(1).BackupFragment, updated);
@@ -283,7 +277,6 @@ public sealed class InstallPlanTests
             Assert.Equal(image.Root.LengthBytes, reading.RootSourceImageBytes);
             Assert.Equal(reading.RootPartitionBytes - image.Root.LengthBytes, reading.RootReserveBytes);
 
-            // Below the minimum and above the maximum are refused.
             Assert.Throws<InvalidOperationException>(
                 () => InstallPlanner.ReadSlider(range, snapshot, image, range.MinimumGiB - 1));
             Assert.Throws<InvalidOperationException>(
@@ -332,7 +325,6 @@ public sealed class InstallPlanTests
                 range.SectorSize, lun.Geometry.TotalSectors, Guid.Parse(lun.Table.DiskGuid),
                 lun.Table.FirstUsableSector, lun.Table.LastUsableSector, lun.Table.EntryCount, specs);
 
-            // The parser accepts both fragments and reproduces the plan verbatim.
             GptTable parsed = OriginalGptImporter.Parse(
                 primary, backup, range.SectorSize, lun.Geometry.TotalSectors * range.SectorSize);
             Assert.Equal(lun.Table.DiskGuid, parsed.DiskGuid);
@@ -401,7 +393,6 @@ public sealed class InstallPlanTests
             Assert.Equal(1024L * 1024 * 1024, plan.CreatedPartitions[1].SectorCount * (long)plan.Range.SectorSize);
             Assert.True(plan.UserdataSpec.SectorCount < snapshot.Userdata!.SectorCount);
 
-            // All payload files exist with recorded lengths, and the GPT fragments decode to the plan.
             Assert.All(plan.PayloadWrites, item =>
             {
                 Assert.True(File.Exists(item.SourcePath));
@@ -417,7 +408,6 @@ public sealed class InstallPlanTests
                 snapshot.UserdataLun.Geometry.TotalSectors * plan.Range.SectorSize);
             Assert.Equal(plan.NewTable.Count, parsed.Partitions.Count);
 
-            // The userdata zero payload is exactly 8 MiB.
             Assert.Equal(InstallConstants.UserdataZeroBytes, plan.UserdataZeroWrite.LengthBytes);
             Assert.Contains("清除", plan.ConfirmationSummary);
         }

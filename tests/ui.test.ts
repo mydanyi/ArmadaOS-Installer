@@ -90,7 +90,6 @@ test("the Android size slider is bounded and starts at min(max(32, min), max)", 
   assert.equal(isSizeValid(32.5, info), false);
   assert.equal(isSizeValid(0, { android_max_gib: 0 }), false);
 
-  // Inverted bounds are not coerced into a valid range.
   const inverted = { android_min_gib: 512, android_max_gib: 16 };
   assert.deepEqual(sizeBounds(inverted), { min: 512, max: 16 });
   assert.equal(isSizeValid(512, inverted), false);
@@ -105,7 +104,6 @@ test("remaining space follows the chosen size using the real detect shapes", () 
   // occupied: android_gib + linux_gib, and the selection never moves it.
   assert.equal(remainingLinuxGib({ mode: "occupied", android_gib: 64, linux_gib: 32 }, 64), 32);
   assert.equal(remainingLinuxGib({ mode: "occupied", android_gib: 64 }, 64), null);
-  // neither a fresh nor occupied layout reports a number.
   assert.equal(remainingLinuxGib({ mode: "toosmall" }, 64), null);
 });
 
@@ -114,25 +112,20 @@ test("only a known idle status or an explicit failed retry unlocks review", () =
   assert.equal(powerGate(battery), "battery");
   assert.equal(powerGate(unknownPower), "unknown");
 
-  // No successful status read yet: null and status errors both block.
   assert.equal(canReviewInstall(inspection()), false);
   assert.equal(canReviewInstall(inspection(), null), false);
   assert.equal(canReviewInstall(inspection(), idleStatus, true), false);
 
-  // Known idle permits review; running, succeeded and an unrequested failure do not.
   assert.equal(canReviewInstall(inspection(), idleStatus), true);
   assert.equal(canReviewInstall(inspection(), runningStatus), false);
   assert.equal(canReviewInstall(inspection(), succeededStatus), false);
   assert.equal(canReviewInstall(inspection(), failedStatus), false);
-  // A failure the user explicitly retried permits review, idle still does too.
   assert.equal(canReviewInstall(inspection(), failedStatus, false, true), true);
   assert.equal(canReviewInstall(inspection(), idleStatus, false, true), true);
 
-  // Known battery-only blocks under any status; occupied is the same.
   assert.equal(canReviewInstall(inspection({ power: battery }), idleStatus), false);
   assert.equal(canReviewInstall(inspection({ layout: "occupied", power: battery }), idleStatus), false);
 
-  // Unknown power only warns; it never permanently blocks review.
   assert.equal(canReviewInstall(inspection({ power: unknownPower }), idleStatus), true);
   assert.equal(canReviewInstall(inspection({ layout: "occupied", power: unknownPower }), idleStatus), true);
   assert.equal(canReviewInstall(inspection({ layout: "occupied" }), idleStatus), true);
@@ -249,9 +242,7 @@ test("known error codes localize and unknown codes map to a generic error", () =
   assert.equal(translateErrorCode("en", ""), "");
 });
 
-// The allocation API is exported by src/model.ts and called directly below.
 test("install controls appear only after a settled fresh detection with external power", () => {
-  // Nothing detected yet.
   assert.equal(canShowAllocation(null, false), false);
   assert.equal(canShowAllocation(inspection(), false), true);
   // Stale fresh data from the previous pass must stay hidden while detecting.

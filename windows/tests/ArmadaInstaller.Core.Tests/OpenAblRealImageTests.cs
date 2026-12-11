@@ -5,7 +5,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>Real official-image coverage for every model exposed by OpenABL, not a synthetic subset.</summary>
 public sealed class OpenAblRealImageTests
 {
     [Fact]

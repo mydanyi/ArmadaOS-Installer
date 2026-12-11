@@ -7,7 +7,6 @@ using ArmadaInstaller.Core.Edl;
 
 namespace ArmadaInstaller.Core.Tests.Support;
 
-/// <summary>Failure modes the simulated runner can inject; the default is the honest device.</summary>
 public enum SimulatedFailure
 {
     None,
@@ -26,10 +25,7 @@ public enum SimulatedFailure
 }
 
 /// <summary>
-/// A fake <see cref="ICommandRunner"/> that speaks the edl-ng CLI text contract against a
-/// <see cref="SimulatedEdlDevice"/>. It parses the exact argv the session builds, mutates only the
-/// simulated device, prints the marker lines the session validates, and keeps the Sahara/loader
-/// session state honest (the loader uploads once per 9008 entry and is lost on reset).
+/// Simulates the edl-ng CLI. The Sahara loader uploads once per 9008 entry and is lost on reset.
 /// </summary>
 public sealed class SimulatedEdlRunner : ICommandRunner
 {
@@ -118,8 +114,6 @@ public sealed class SimulatedEdlRunner : ICommandRunner
         }
     }
 
-    // ------------------------------------------------------------------ identify
-
     private ProcessResult RunIdentify(List<string> lines)
     {
         if (!_device.InEdlMode)
@@ -132,8 +126,6 @@ public sealed class SimulatedEdlRunner : ICommandRunner
         lines.Add("ARMADA_EDL_IDENTITY_V1 serial=" + _device.SerialHex + " hwid=" + _device.HardwareIdHex);
         return Result(0, lines);
     }
-
-    // ------------------------------------------------------------------ shared sections
 
     private void RequireLoaderArgv(Argv argv)
     {
@@ -185,8 +177,6 @@ public sealed class SimulatedEdlRunner : ICommandRunner
             totalSectors,
             sectorSize));
     }
-
-    // ------------------------------------------------------------------ operations
 
     private ProcessResult RunPrintGpt(Argv argv, List<string> lines)
     {
@@ -431,8 +421,6 @@ public sealed class SimulatedEdlRunner : ICommandRunner
     private static ProcessResult Result(int exitCode, IEnumerable<string> lines) =>
         new(exitCode, string.Join("\n", lines), string.Empty);
 
-    // ------------------------------------------------------------------ argv helpers
-
     private sealed class Argv
     {
         private readonly IReadOnlyList<string> _arguments;
@@ -482,10 +470,6 @@ public sealed class SimulatedEdlRunner : ICommandRunner
     }
 }
 
-/// <summary>
-/// Fake endpoint source for tests: the list is manipulated directly by the test to model
-/// plugging, unplugging and ambiguity.
-/// </summary>
 public sealed class FakeEdlEndpointDiscovery : IEdlEndpointDiscovery
 {
     public List<EdlEndpoint> Present { get; } = new();

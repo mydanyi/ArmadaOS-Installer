@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/EdlTransferProgress.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System;
 using System.Diagnostics;
 using System.Globalization;
@@ -20,10 +18,6 @@ public enum EdlTransferDirection
     Read,
 }
 
-/// <summary>
-/// Phase of one operation at the moment a progress report is made: the input file is being verified, the
-/// native transfer is running, or the captured output is being checked.
-/// </summary>
 public enum EdlTransferPhase
 {
     CheckingInput,
@@ -32,24 +26,9 @@ public enum EdlTransferPhase
 }
 
 /// <summary>
-/// One approximate, display-only progress observation of a read or write.
-/// <para>
-/// While <see cref="Phase"/> is <see cref="EdlTransferPhase.Transferring"/>, <see cref="CompletedBytes"/> is
-/// derived from the rounded native MiB counter the tool prints (native current MiB multiplied by 1 048 576),
-/// so it is an approximation suitable for a progress bar or log only and never a measured byte count.
-/// <see cref="EdlTransferPhase.CheckingInput"/> and <see cref="EdlTransferPhase.CheckingOutput"/> reports are
-/// the start and end markers of the existing validation itself, not native estimates.
-/// </para>
-/// <para>
-/// <see cref="TotalBytes"/> is the trusted, already validated actual range of the request, never the
-/// rounded denominator or the percentage printed in the same native frame. A reported total therefore does
-/// not change because the tool rounded 0.99 MiB, 99.99 MiB or 32768.00 MiB.
-/// </para>
-/// <para>
-/// Reaching 100 % is not a final ACK, not a readback and not a SHA-256 proof: success still requires the
-/// separately validated command evidence, and any verification this type might seem to imply does not
-/// exist here.
-/// </para>
+/// During transfer, <see cref="CompletedBytes"/> estimates bytes from the tool's rounded MiB counter
+/// (1 MiB = 1,048,576 bytes). <see cref="TotalBytes"/> comes from the requested range, not the tool.
+/// Input and output checks report validation boundaries. Reaching 100% is not an ACK or readback.
 /// </summary>
 public sealed record EdlTransferProgress(
     EdlTransferDirection Direction,
@@ -151,8 +130,7 @@ internal sealed class EdlOperationObservation : IDisposable
     }
 
     /// <summary>
-    /// Creates the observation only when there is something to observe; a call without a caller observer and
-    /// without a log prefix allocates nothing.
+    /// Returns null when neither an observer nor a log prefix is supplied.
     /// </summary>
     public static EdlOperationObservation? Start(
         EdlTransferDirection direction,
@@ -263,9 +241,7 @@ internal sealed class EdlOperationObservation : IDisposable
     }
 
     /// <summary>
-    /// Completes the logs from the captured result: everything already delivered live is never repeated and
-    /// the remaining suffix of each stream is appended exactly once. A run without live frames therefore
-    /// stores the complete result. The result handed to the validators is never modified.
+    /// Appends only the part of each captured stream not already logged by live callbacks.
     /// </summary>
     public void Complete(ProcessResult result)
     {

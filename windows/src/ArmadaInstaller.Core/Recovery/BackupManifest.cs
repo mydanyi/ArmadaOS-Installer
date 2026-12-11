@@ -15,7 +15,6 @@ public sealed record BackupIdentity(
     string BusSerialHex,
     string? AndroidSerial);
 
-/// <summary>Geometry of one captured LUN.</summary>
 public sealed record BackupGeometryEntry(int Lun, int SectorSize, long TotalSectors);
 
 /// <summary>One captured byte range. GPT fragments and partition payloads use the same model.</summary>
@@ -40,10 +39,8 @@ public sealed record BackupChunk(
     string RawSha256);
 
 /// <summary>
-/// The backup manifest. Schema is strict camelCase JSON; the sidecar
-/// <c>manifest.json.sha256</c> interlocks the manifest bytes, and <see cref="State"/> must be
-/// <c>complete</c> before a backup can ever be opened for restore — a failed or cancelled run
-/// stays <c>partial</c> and is unusable, by design.
+/// Strict camelCase JSON with a <c>manifest.json.sha256</c> sidecar covering the manifest bytes.
+/// Restore requires <see cref="State"/> to be <c>complete</c>; interrupted captures remain <c>partial</c>.
 /// </summary>
 public sealed record BackupManifest(
     int SchemaVersion,

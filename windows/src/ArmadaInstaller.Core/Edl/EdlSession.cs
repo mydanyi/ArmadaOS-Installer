@@ -1,14 +1,6 @@
 // Adapted from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/EdlClient.cs,
-// GPL-3.0-or-later). The evidence-parsing, verification and no-implicit-retry discipline is carried
-// over unchanged. Changes for ArmadaInstaller:
-//   * the Android/offline binding machinery was replaced by the lean EdlSessionBinding (bus serial)
-//     plus the device profile carried by the staged toolchain;
-//   * every probe validates the LUN and its sector size against the device profile before any
-//     session state changes, so an out-of-profile LUN or geometry fails before any write;
-//   * WriteAndVerifyAsync adds the mandatory independent readback verification that the Armada
-//     flows require (an acknowledged write is never treated as verification);
-//   * device operations are serialized per session.
+// GPL-3.0-or-later).
 
 using System;
 using System.Collections.Generic;
@@ -30,26 +22,11 @@ namespace ArmadaInstaller.Core.Edl;
 public sealed record EdlSessionBinding(string BusSerialHex);
 
 /// <summary>
-/// Thin EDL session over one staged <see cref="EdlToolchain"/> and one proven <see cref="EdlSessionBinding"/>.
-/// <para>
-/// The constructor only null-checks and stores the exact references; every method revalidates the loaded
-/// profile, the binding identity and the currently present endpoint before it builds a command. Once an
-/// invocation has started, a write or reset whose outcome cannot be established surfaces as an
-/// <see cref="IOException"/> that says the outcome is unknown; nothing is ever retried implicitly.
-/// </para>
-/// <para>
-/// Before every operation the session re-enumerates the present USB endpoints and deduplicates interfaces by
-/// their current <c>DeviceInstanceId</c> (case-insensitive), requiring exactly one currently present
-/// physical <c>VID_05C6/PID_9008</c> instance. Every description serial number for that current instance
-/// must be valid, unambiguous and agreed, and must match the binding's bus serial and the initially proven
-/// Sahara serial.
-/// </para>
-/// <para>
-/// The current PnP instance id may change after loader re-enumeration or when the USB port changes.
-/// The entry endpoint is original evidence and is never used as a permanent equality gate. The CLI accepts
-/// VID/PID only, so hard serial selection is not promised; the actual selected bus serial in the returned
-/// command logs is checked instead.
-/// </para>
+/// Serializes device operations. Each command requires one physical 9008 instance whose interfaces
+/// agree on the bound bus serial and, after the initial probe, the Sahara serial. The PnP instance
+/// ID may change after loader re-enumeration or a port change. The CLI selects by VID/PID, so the
+/// session also checks the selected bus serial in the command log. An indeterminate write or reset
+/// raises <see cref="IOException"/> without retrying.
 /// </summary>
 public sealed class EdlSession
 {
@@ -107,10 +84,6 @@ public sealed class EdlSession
     private string? _provenSaharaSerialHex;
     private EdlHardwareIdentity? _hardwareIdentity;
 
-    /// <summary>
-    /// Creates the session. The toolchain and binding are stored by reference and are exposed unchanged;
-    /// no property of either is read and no command is issued here.
-    /// </summary>
     public EdlSession(
         EdlToolchain toolchain,
         EdlSessionBinding binding,
@@ -129,10 +102,8 @@ public sealed class EdlSession
         _discovery = discovery;
     }
 
-    /// <summary>Exact staged toolchain reference passed to the constructor.</summary>
     public EdlToolchain Toolchain { get; }
 
-    /// <summary>Exact binding passed to the constructor.</summary>
     public EdlSessionBinding Binding { get; }
 
     /// <summary>
@@ -141,7 +112,7 @@ public sealed class EdlSession
     /// <para>
     /// A warm probe, a read-only failure, or a failure before the runner was invoked leaves an already proven
     /// session intact. An accepted reset, or the unknown outcome of any started write or reset, invalidates
-    /// the proof. This is always false on a freshly constructed session and has no setter.
+    /// the proof.
     /// </para>
     /// </summary>
     public bool HasInitialSaharaProof => _initialProven;
@@ -474,10 +445,7 @@ public sealed class EdlSession
         ReadAsync(lun, startSector, sectorCount, newOutputPath, null, null, cancellationToken);
 
     /// <summary>
-    /// Observed variant of <see cref="ReadAsync(int, long, long, string, CancellationToken)"/>: exactly the
-    /// same range checks, argv, timeout, acknowledgements and file verification, plus an optional live
-    /// observer and optional prefixed raw logs. A progress report never replaces the read ACK, the readback
-    /// length or the SHA-256.
+    /// Reports optional live progress and raw logs. Progress does not establish read completion.
     /// </summary>
     public async Task<EdlReadEvidence> ReadAsync(
         int lun,
@@ -540,7 +508,6 @@ public sealed class EdlSession
         {
             string expectedSerial = EnsureCurrentEndpointIdentity();
 
-            // Nothing is created when neither an observer nor a log prefix was requested.
             using EdlOperationObservation? observation = EdlOperationObservation.Start(
                 EdlTransferDirection.Read,
                 byteCount,
@@ -991,10 +958,8 @@ public sealed class EdlSession
 
     private async Task VerifyHardwareBeforeLoaderAsync(string serial, CancellationToken token)
     {
-        // The App may have just bound a model-matched template to this live HWID. Requiring a second
-        // catalog lookup here would reject precisely those newly bound profiles before the loader probe.
-        // Raw Sahara identity is sufficient: the exact current HWID is still compared with the staged,
-        // hash-pinned toolchain before any loader bytes are sent.
+        // A live-bound template may not be in the catalog. Compare the Sahara HWID with the staged
+        // profile before uploading the loader.
         EdlRawIdentity hardware = await EdlHardwareDetection.DetectRawIdentityAsync(
             Toolchain.ClientPath, _runner, _discovery, serial, token).ConfigureAwait(false);
         if (!string.Equals(hardware.BusSerialHex, serial, StringComparison.OrdinalIgnoreCase)

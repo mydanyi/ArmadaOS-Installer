@@ -5,9 +5,6 @@ it has created the native "mixed" adopted storage on the TF card. The Linux
 side (Armada Decky installer) reads that descriptor, validates it against the
 real card and GPT, and formats **only** the Linux reserve partition.
 
-This document is the authoritative schema for that descriptor and for the pure
-domain checks in `armada_installer.tf_card`.
-
 ## Where the descriptor lives
 
 | Role | Location |
@@ -103,7 +100,7 @@ inspects partition `node` paths for safety; guarding the real `/dev` device
 (SD ancestry, system/boot disk, private/meta targets) is the runtime service's
 responsibility, not the pure layout check's.
 
-## Boundaries that must be preserved
+## Partition preservation
 
 * The Android **metadata** (16 MiB) and **private** partitions keep their exact
   start, size and GPT type GUIDs. The Linux conversion must not resize, move or

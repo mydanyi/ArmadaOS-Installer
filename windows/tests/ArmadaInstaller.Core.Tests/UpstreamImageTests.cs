@@ -10,11 +10,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Plan task 3: image inspection. Structural failures are covered with small synthetic files;
-/// the verified happy path runs against the real official image when the environment provides it
-/// (ARMADA_REAL_IMAGE / ARMADA_REAL_IMAGE_SHA), and is recorded as untested otherwise.
-/// </summary>
 public sealed class UpstreamImageTests : IDisposable
 {
     private readonly string _directory;
@@ -35,8 +30,6 @@ public sealed class UpstreamImageTests : IDisposable
         {
         }
     }
-
-    // ------------------------------------------------------------------ fixtures
 
     /// <summary>A three-partition MBR gzip with arbitrary (small) sizes for negative tests.</summary>
     private (string Path, string Sha256) BuildRawImage(byte type0, byte type1, byte type2, uint[] starts, uint[] sizes)
@@ -74,8 +67,6 @@ public sealed class UpstreamImageTests : IDisposable
         BitConverter.GetBytes(start).CopyTo(mbr, offset + 8);
         BitConverter.GetBytes(sectors).CopyTo(mbr, offset + 12);
     }
-
-    // ------------------------------------------------------------------ negative paths
 
     [Fact]
     public async Task Wrong_hash_is_refused_before_parsing()
@@ -153,7 +144,6 @@ public sealed class UpstreamImageTests : IDisposable
             TestRig.Sha256Hex(await File.ReadAllBytesAsync(target)),
             extracted.Sha256);
 
-        // An existing target is refused, never overwritten.
         await Assert.ThrowsAsync<IOException>(
             () => UpstreamImage.ExtractRangeAsync(
                 fixture.GzPath, fixture.Info.Boot.StartByte, fixture.Info.Boot.LengthBytes, target, null));
@@ -166,12 +156,6 @@ public sealed class UpstreamImageTests : IDisposable
         Assert.Null(UpstreamImage.VersionFromFileName("other-file.img.gz"));
     }
 
-    // ------------------------------------------------------------------ verified happy paths
-
-    /// <summary>
-    /// The verified happy path against the real official image. Runs when the environment points
-    /// at a downloaded image; otherwise the plan requires this item to be reported as untested.
-    /// </summary>
     [Fact]
     public async Task Real_official_image_passes_full_inspection()
     {
@@ -180,7 +164,6 @@ public sealed class UpstreamImageTests : IDisposable
 
         if (string.IsNullOrWhiteSpace(imagePath) || !File.Exists(imagePath))
         {
-            // Recorded as untested in this run: the real sample was not provided.
             return;
         }
 
@@ -193,10 +176,6 @@ public sealed class UpstreamImageTests : IDisposable
         Assert.Contains("KERNEL", info.EspTopLevelEntries);
         Assert.Contains("OPENABL", info.EspTopLevelEntries);
 
-        // Ground truth from the independent python forensics over the same verified file:
-        // p1 lba=2048/1026048 sectors (501 MiB), p2 lba=1028096/2097152 (exactly 1 GiB),
-        // p3 lba=3125248/56330207 (~26.87 GiB — the 32 GiB rule is install planning, not image
-        // layout), decompressed total 30,441,209,856 bytes.
         Assert.Equal(1_048_576L, info.Esp.StartByte);
         Assert.Equal(525_336_576L, info.Esp.LengthBytes);
         Assert.Equal(1_073_741_824L, info.Boot.LengthBytes);

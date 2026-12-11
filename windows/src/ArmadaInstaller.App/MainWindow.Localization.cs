@@ -9,8 +9,7 @@ using ArmadaInstaller.Core;
 namespace ArmadaInstaller.App;
 
 /// <summary>
-/// Language switching for the shell. Only text resources and App-owned renderings are replaced;
-/// navigation, selected files, device state, sliders, checkboxes and active operations are retained.
+/// Switch languages in place to preserve wizard state and active device operations.
 /// </summary>
 public partial class MainWindow
 {

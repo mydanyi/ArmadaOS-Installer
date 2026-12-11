@@ -1,12 +1,4 @@
-"""Public TF-library facade and preparation-plan tests.
-
-``service.TfLibraryService`` is a thin public facade over
-``armada_installer.tf_inspection.TfInspector``: it keeps the plugin-facing
-``inspect``/``prepare`` contract and the single-use plan token while every card
-read and validation is delegated to the one inspector implementation.  These
-tests pin that facade contract; the read-only inspection guards themselves are
-covered end to end in ``test_tf_inspection``.
-"""
+"""Test the public TF-library API and its single-use preparation tokens."""
 
 import json
 import os
@@ -300,7 +292,6 @@ class LibraryStartTests(TfFacadeTestCase):
         self.assertTrue(tail[1].endswith("tf_worker.py"))
         self.assertEqual(tail[2], str(svc._plan_path))
         self.assertEqual(tail[3], str(svc._status_path))
-        # The plan and status records are written 0600 before the launch.
         self.assertEqual(oct(svc._plan_path.stat().st_mode & 0o777), "0o600")
         self.assertEqual(oct(svc._status_path.stat().st_mode & 0o777), "0o600")
         # No client-supplied command is ever passed to the fixed unit.

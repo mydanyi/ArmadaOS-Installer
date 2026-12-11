@@ -8,13 +8,10 @@ using ArmadaInstaller.Core.Edl;
 
 namespace ArmadaInstaller.App;
 
-/// <summary>WPF application entry point: single-instance gate, then device profiles.</summary>
 public partial class App : Application
 {
-    /// <summary>Per-user single-instance mutex; a second launch detects it and lets the user decide.</summary>
     private const string SingleInstanceMutexName = @"Local\ArmadaInstaller-SingleInstance";
 
-    /// <summary>Signals the running instance to close gracefully (per-user, same naming scheme).</summary>
     private const string CloseRequestEventName = @"Local\ArmadaInstaller-SingleInstance-Close";
 
     private static Mutex? _singleInstanceMutex;
@@ -23,7 +20,6 @@ public partial class App : Application
 
     public static string BaseDirectory { get; } = AppContext.BaseDirectory;
 
-    /// <summary>Stable install-flow language values: English 0, Simplified Chinese 1.</summary>
     public static bool IsChinese => Localization.IsChinese;
     public static int OpenAblLanguageId => Localization.OpenAblLanguageId;
 
@@ -40,7 +36,6 @@ public partial class App : Application
 
         if (!TryAcquireSingleInstance())
         {
-            // A second launch that the user chose not to open: exit before any window exists.
             Shutdown();
             return;
         }
@@ -51,7 +46,6 @@ public partial class App : Application
             WriteCrashLog(args.Exception);
         LoadProfiles();
 
-        // Construct installer services and the main window only after this process owns the gate.
         // Explicit shutdown keeps the temporary single-instance dialog from ending the application.
         var window = new MainWindow();
         MainWindow = window;
@@ -87,20 +81,12 @@ public partial class App : Application
         base.OnExit(e);
     }
 
-    // ------------------------------------------------------------------ single instance
-
-    /// <summary>
-    /// Acquires the single-instance mutex. A second launch detects the running instance and asks
-    /// the user: exit, or close the previous instance and continue. A released/abandoned mutex
-    /// (previous instance crashed or already exited) is acquired directly without a prompt.
-    /// </summary>
     private static bool TryAcquireSingleInstance()
     {
         _singleInstanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool createdNew);
 
         if (!createdNew && TryAcquireOrAbandoned(_singleInstanceMutex, TimeSpan.FromMilliseconds(300)))
         {
-            // The mutex existed but nobody actually owned it any more: stale from a crash.
             StartCloseRequestWatch();
             return true;
         }
@@ -111,8 +97,7 @@ public partial class App : Application
             return true;
         }
 
-        // The running instance is alive: use the same branded dialog and safe default as Freedom.
-        // Closing the dialog, pressing Esc/Enter, or choosing Keep all leave the old window alone.
+        // Dismissing the dialog must leave the running instance alone.
         bool dark = Infrastructure.UserPreferences.Load().Theme != "light";
         bool replace = new ExistingInstallerDialog(dark).ShowDialog() == true;
         if (!replace)
@@ -122,7 +107,6 @@ public partial class App : Application
             return false;
         }
 
-        // Ask the running instance to close, then wait for the mutex to be released.
         try
         {
             using EventWaitHandle closeRequest = EventWaitHandle.OpenExisting(CloseRequestEventName);
@@ -214,8 +198,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Last-resort crash evidence next to the preferences file; the exception is never swallowed
-    /// (the process still terminates), but the user and the diagnostics package gain a trace.
+    /// Record the exception for diagnostics without intercepting process termination.
     /// </summary>
     private static void WriteCrashLog(Exception? exception)
     {
@@ -236,10 +219,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Loads only profiles whose model belongs to Armada's official handheld catalog. Broken and
-    /// non-Armada documents are reported and skipped; complete profiles still undergo live hardware
-    /// checks before device work. Disk and embedded profiles are merged by ProfileId; a disk profile
-    /// overrides only the same embedded id rather than hiding every other model.
+    /// Catalog membership does not replace live hardware checks before device work.
     /// </summary>
     public static string LoadProfiles()
     {
@@ -267,9 +247,7 @@ public partial class App : Application
             }
         }
 
-        // Merge by ProfileId: one disk document must not hide every other embedded model, and an
-        // exact disk copy of a bundled template must not make that model ambiguous. A disk document
-        // with the same id is the explicit local override; unrelated ids remain independently usable.
+        // A disk profile overrides only the embedded profile with the same ID.
         var profileIds = new HashSet<string>(
             profiles.Select(profile => profile.ProfileId), StringComparer.Ordinal);
         foreach (string json in Infrastructure.BundledAssets.EmbeddedProfileJson())

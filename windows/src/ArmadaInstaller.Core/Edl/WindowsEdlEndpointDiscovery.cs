@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/WindowsEdlEndpointDiscovery.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,13 +13,8 @@ using ArmadaInstaller.Core.Edl;
 namespace ArmadaInstaller.Core;
 
 /// <summary>
-/// Windows implementation of <see cref="IEdlEndpointDiscovery"/>. It enumerates the present USB devices
-/// once through SetupAPI and reads, for each exact <c>VID_05C6/PID_9008</c> instance, the bus-reported
-/// device description and the optional port name.
-/// <para>
-/// The whole type is read-only: it never opens a device, never opens a COM port and never starts a
-/// process. <see cref="FilterCandidates"/> is pure and platform-neutral so it is testable off Windows.
-/// </para>
+/// Reads the bus-reported description and optional port name of present <c>VID_05C6/PID_9008</c>
+/// instances through SetupAPI without opening a device or COM port.
 /// </summary>
 public sealed class WindowsEdlEndpointDiscovery : IEdlEndpointDiscovery
 {
@@ -284,7 +277,6 @@ public sealed class WindowsEdlEndpointDiscovery : IEdlEndpointDiscovery
 
                 string instanceId = ReadDeviceInstanceId(deviceInfoSet, ref deviceInfo);
 
-                // Only the exact 9008 gadget is queried further; no other class or stale tree is touched.
                 if (!TryMatchTargetInstanceId(instanceId))
                 {
                     continue;
@@ -404,7 +396,6 @@ public sealed class WindowsEdlEndpointDiscovery : IEdlEndpointDiscovery
         }
         catch (System.Security.SecurityException)
         {
-            // Same as an access denial.
         }
 
         return null;

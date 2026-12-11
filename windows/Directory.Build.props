@@ -1,8 +1,6 @@
 <Project>
 
-  <!-- Shared settings for every project in the Armada Windows installer prototype.
-       Mirrors the conventions of ArmadaOS-Freedom/armadaos-freedom-installer
-       (Directory.Build.props @ 8742b1b2) so ported sources compile unchanged. -->
+  <!-- Based on ArmadaOS-Freedom/armadaos-freedom-installer, Directory.Build.props @ 8742b1b2. -->
   <PropertyGroup>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -15,8 +13,6 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Build output stays next to each project so artefacts are never confused with
-         authoritative source files. -->
     <BaseOutputPath>$(MSBuildProjectDirectory)/bin/</BaseOutputPath>
     <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/</BaseIntermediateOutputPath>
   </PropertyGroup>

@@ -1,8 +1,3 @@
-// TF-specific presentation maps. The strings themselves live in the single
-// ./i18n dictionary (so the shared completeness check keeps covering them);
-// this module maps backend codes to those keys and re-exports the localiser so
-// the TF component never renders a raw machine code.
-
 // Native Node 22 --experimental-strip-types needs the explicit .ts extension on
 // runtime relative imports; the bundler/tsc emit rewrites it via
 // rewriteRelativeImportExtensions (see tsconfig.json). Type-only imports stay

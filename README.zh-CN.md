@@ -22,19 +22,13 @@ Armada Installer 是面向 ARM64 安卓掌机的图形化工具。你可以在�
 2. **规划双系统空间，再确认写入。** 选择官方镜像和要为 Android 保留的容量。向导会计算镜像 SHA-256（可与官方值比对），检查镜像布局和实际设备的分区表，并列出哪些分区会写入、哪些数据会清除。**Windows 安装会重新分区并清除 Android 用户数据。** 确认后才开始写入；每项写入都要从设备独立读回比对，而不是只看刷写工具是否报告成功。安装后可通过 OpenABL 选择 Android 或 Armada OS。
 3. **需要时恢复到同一台掌机。** 选择备份包后，向导先检查清单与分块哈希，再核对设备身份和存储布局，不接受其他设备的备份。恢复会覆盖确认摘要中列出的分区，写入后也会读回校验。
 
-Windows 界面支持简体中文、英文和深浅色主题。程序可构建为自包含的单文件 EXE，使用者无需另装 .NET 运行时。
-
 ## Decky：把 TF 卡接入游戏库
 
 先用 Android 端的[智能 TF 卡分配器](https://github.com/ArmadaOS-Freedom/smart-tf-allocator)划分空间。**首次重新分配会清空整张卡**，请先备份。随后在 Decky 的 **TF 卡游戏库** 中选中该卡：插件只把 Linux 保留分区格式化为 ext4，保留 Android 分区；已有 Armada 游戏库的卡只会重新挂载，不会再次格式化。完整操作和内部存储安装的清除范围见[插件指南](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。
 
-## 机型档案与测试记录
-
-Windows 安装器用[独立机型档案](windows/profiles/)描述设备身份、存储布局和恢复规则。[测试报告](windows/docs/TEST-REPORT.md)记录了 v0.1.19 的 178/178 项自动化测试结果，以及 v0.1.13 在 AYN Odin 3 上完成系统备份、安装和独立读回的过程。
-
 ## 源码、许可与反馈
 
-- 仓库根目录是 Decky 插件，可运行 `npm ci`、`npm test`、`npm run typecheck` 和 `npm run build`。[Windows 源码](windows/)包含 .NET 10 / WPF 应用、核心库、机型档案和测试；[构建指南](windows/docs/README.md)说明如何生成单文件 EXE。更多背景见[项目介绍](PROJECT_INTRODUCTION.zh-CN.md)。
+- 仓库根目录是 Decky 插件，可运行 `npm ci`、`npm test`、`npm run typecheck` 和 `npm run build`。[Windows 源码](windows/)包含 .NET 10 / WPF 应用、核心库、[机型档案](windows/profiles/)和测试；[构建指南](windows/docs/README.md#从源码构建)说明如何生成单文件 EXE。
 - 安装器问题请在[本仓库 Issues](https://github.com/mydanyi/ArmadaOS-Installer/issues)反馈；Decky 面板或插件 ZIP 问题请到[插件 Issues](https://github.com/mydanyi/Armada-Installer-Decky/issues)。
 - 项目源码采用 [GPL-3.0-or-later](LICENSE)。随包驱动、工具和加载器保留[各自的许可与来源说明](windows/assets/licenses/)。
 

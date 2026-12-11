@@ -202,8 +202,6 @@ class TfInspector:
 
     fingerprint = staticmethod(fingerprint)
 
-    # -- public API ---------------------------------------------------------
-
     def inspect_cards(self):
         with self._lock:
             return {"cards": [card for card, _ in self._inspect_cards()]}
@@ -285,8 +283,6 @@ class TfInspector:
                     "android_bytes": private["size"] * sector, "linux_bytes": reserve["size"] * sector,
                     "filesystem_uuid": uuid, "filesystem_type": fstype}
 
-    # -- discovery ----------------------------------------------------------
-
     def _inspect_cards(self):
         found = []
         for device, node, size in self._discover():
@@ -350,8 +346,6 @@ class TfInspector:
             card["reason"], card["detail"] = error.code, error.detail
             return card, None
 
-    # -- description --------------------------------------------------------
-
     def _describe_card(self, card, device, size, cid):
         table = self._table(device)
         parts = table.get("partitions")
@@ -404,8 +398,6 @@ class TfInspector:
         if not isinstance(table, dict):
             raise InspectorError("inspection_failed", "sfdisk did not report a partition table")
         return table
-
-    # -- modes --------------------------------------------------------------
 
     def _inspect_pending(self, card, table, reserve_device, cid, size):
         uuid, fstype = self._blkid(reserve_device)
@@ -534,8 +526,6 @@ class TfInspector:
                     or str(old.get("type", "")).lower() != str(new.get("type", "")).lower()
                     or _norm_uuid(old.get("uuid")) != _norm_uuid(new.get("uuid"))):
                 raise InspectorError("identity_mismatch", "the Android partitions changed")
-
-    # -- helpers ------------------------------------------------------------
 
     def _validate_handoff(self, raw):
         try:

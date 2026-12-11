@@ -9,8 +9,7 @@
         UseLayoutRounding="True" SnapsToDevicePixels="True"
         FocusManager.FocusedElement="{Binding ElementName=KeepButton}">
   <!-- Dialog structure, brand geometry and interaction defaults adapted from
-       ArmadaOS-Freedom/armadaos-freedom-installer @ 3dc373d4 (GPL-3.0-or-later).
-       The safe action is the primary/default button, on the right as in the supplied reference. -->
+       ArmadaOS-Freedom/armadaos-freedom-installer @ 3dc373d4 (GPL-3.0-or-later). -->
   <Window.Resources>
     <DrawingImage x:Key="ArmadaBrandMark">
       <DrawingImage.Drawing>

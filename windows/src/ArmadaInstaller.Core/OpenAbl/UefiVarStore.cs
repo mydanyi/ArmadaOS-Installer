@@ -16,9 +16,7 @@ public sealed record OpenAblTargetSettings(
     byte BootMode);
 
 /// <summary>
-/// Offline strict reader and rewriter for the reviewed Qualcomm uefivarstore format. The input is
-/// a complete PTBL image in memory; this API performs no file, device, firmware or EDL operations.
-/// Both type-4 banks are located from PTBL and rewritten independently. The caller's array is never
+/// Rewrites both type-4 banks of a complete Qualcomm PTBL image independently. The caller's array is never
 /// modified, and a semantic no-op returns a byte-for-byte identical clone.
 /// </summary>
 public static class UefiVarStore
@@ -144,8 +142,6 @@ public static class UefiVarStore
             SealBank(output, bank);
         }
 
-        // Never trust the serializer: decode the actual result, verify every target, every original
-        // non-target record, all existing opaque/name fields, and every byte outside approved ranges.
         UefiVarStoreImage after = UefiVarStoreFormat.Parse(output);
         VerifyRewrite(original, output, before, after, changed, targets, expected);
         return output;

@@ -5,8 +5,6 @@
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
-        <!-- Shared control styles; the colour theme (Dark/Light) is inserted into the main
-             window's own resources at runtime so it can be hot-swapped. -->
         <ResourceDictionary Source="Themes/Styles.xaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>

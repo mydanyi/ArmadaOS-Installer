@@ -1,9 +1,3 @@
-// FAT16 volume reader/rebuilder for the Armada Windows installer.
-//
-// The installer snapshots the original 501 MiB FAT16 ESP and rebuilds it as a 512 MiB ESP on the
-// target device. Sector size may be 512 or 4096 bytes, cluster size is fixed at 16 KiB and the
-// volume label is ARMADA. Reading lives in Fat16Volume, formatting/writing in Fat16Format; both
-// share the internal byte-level Fat16Image view defined at the bottom of this file.
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -314,8 +308,6 @@ public sealed class Fat16Volume
 /// <summary>
 /// Internal byte-level view of one FAT16 volume: BPB geometry plus the raw FAT and directory
 /// helpers shared by <see cref="Fat16Volume"/> (reading) and <see cref="Fat16Format"/> (writing).
-/// This is not a public API - both public classes live in the same assembly and are the only
-/// callers.
 /// </summary>
 internal sealed class Fat16Image
 {
@@ -500,7 +492,6 @@ internal sealed class Fat16Image
         }
     }
 
-    /// <summary>Byte offset of the first byte of <paramref name="cluster"/> in the image.</summary>
     public long ClusterByteOffset(uint cluster) =>
         (DataStartSector + ((long)cluster - 2) * SectorsPerCluster) * BytesPerSector;
 

@@ -64,8 +64,6 @@ public sealed record RestorePlan(
 /// </summary>
 public static class RestoreFlow
 {
-    // ------------------------------------------------------------------ open
-
     /// <summary>
     /// Offline validation: format, schema, state, chunk file inventory and plain-name rule. Chunk
     /// hashes are verified in <see cref="PrepareRestoreAsync"/>; this step is intentionally cheap.
@@ -118,8 +116,6 @@ public static class RestoreFlow
         }
     }
 
-    // ------------------------------------------------------------------ prepare
-
     /// <summary>
     /// Matches the backup against the live device and verifies every chunk hash offline. Geometry
     /// comes from a bare LBA-0 probe so a corrupted current GPT cannot block the rescue.
@@ -142,7 +138,6 @@ public static class RestoreFlow
         DeviceProfile profile = session.Toolchain.Profile;
         BackupManifest manifest = backup.Manifest;
 
-        // ---- same-device binding: all four identity fields must match ---------------------------
         if (!string.Equals(manifest.Identity.ProfileId, profile.ProfileId, StringComparison.Ordinal) ||
             !string.Equals(manifest.Identity.Model, profile.Model, StringComparison.Ordinal))
         {
@@ -165,7 +160,6 @@ public static class RestoreFlow
                 "Restore.SerialMismatch", manifest.Identity.BusSerialHex, session.Binding.BusSerialHex));
         }
 
-        // ---- geometry: bare probe only ----------------------------------------------------------
         foreach (BackupGeometryEntry geometry in manifest.Geometry)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -192,7 +186,6 @@ public static class RestoreFlow
             }
         }
 
-        // ---- offline chunk verification ---------------------------------------------------------
         foreach (BackupChunk chunk in manifest.Chunks)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -222,7 +215,6 @@ public static class RestoreFlow
             }
         }
 
-        // ---- captured GPT fragments are the restore basis: decode each one once, offline ---------
         var gptOrder = new List<(int Lun, BackupRegion BackupGpt, BackupRegion PrimaryGpt)>();
         foreach (BackupGeometryEntry geometry in manifest.Geometry)
         {
@@ -288,8 +280,6 @@ public static class RestoreFlow
             summary);
     }
 
-    // ------------------------------------------------------------------ execute
-
     /// <summary>
     /// Executes the restore with a journal on disk: every step records intent, acknowledgement and
     /// independent readback verification before the next step starts.
@@ -336,7 +326,6 @@ public static class RestoreFlow
                 await journalWriter.FlushAsync().ConfigureAwait(false);
             }
 
-            // ---- phase 1: partition payloads ----------------------------------------------------
             foreach (BackupRegion region in plan.PartitionOrder)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -375,7 +364,6 @@ public static class RestoreFlow
                     evidence.Verified));
             }
 
-            // ---- phase 2: GPT fragments (backup first, then primary, per LUN) --------------------
             foreach ((int lun, BackupRegion backupGpt, BackupRegion primaryGpt) in plan.GptOrder)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -434,7 +422,6 @@ public static class RestoreFlow
                 }).ConfigureAwait(false);
             }
 
-            // ---- phase 3: the wipe-data BCB, dead last -------------------------------------------
             if (plan.WriteBcb)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -484,7 +471,6 @@ public static class RestoreFlow
         long bcbStartSector = miscRegion.StartSector;
         long writeSectors = (2048 + geometry.SectorSize - 1) / geometry.SectorSize;
 
-        // Read, patch command + recovery fields, write back, verify.
         string readPath = Path.Combine(scratchDirectory, $"bcb-read-{Guid.NewGuid():N}.bin");
         await session.ReadAsync(lun, bcbStartSector, writeSectors, readPath, null, null, cancellationToken).ConfigureAwait(false);
         byte[] block = await File.ReadAllBytesAsync(readPath, cancellationToken).ConfigureAwait(false);
@@ -522,8 +508,6 @@ public static class RestoreFlow
         Array.Clear(block, recoveryOffset, 768);
         messageBytes.CopyTo(block, recoveryOffset);
     }
-
-    // ------------------------------------------------------------------ helpers
 
     internal static async Task<byte[]> ExtractRegionBytesAsync(
         VerifiedBackup backup,
