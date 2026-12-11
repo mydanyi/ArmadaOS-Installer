@@ -16,10 +16,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Plan task 4: the full offline install flow against the simulated device — plan, zero-write
-/// guarantees, GPT drift rejection, execution, readback evidence, and the unaffected-LUN guard.
-/// </summary>
 public sealed class InternalInstallExecutionTests
 {
     private static async Task<(TestRig Rig, DeviceSnapshot Snapshot, FixtureImage Fixture)> CreateReadyRigAsync()
@@ -157,7 +153,6 @@ public sealed class InternalInstallExecutionTests
             Assert.Contains(result.Items, item => item.Id == "userdata-zero" && item.Verified);
             Assert.All(result.Items, item => Assert.Equal(item.WriteSha256, item.ReadbackSha256));
 
-            // The committed table matches the plan exactly.
             GptTable committed = await DeviceSnapshotProbe.RereadGptAsync(
                 rig.Session, 1, rig.NewScratchDirectory("verify"));
             Assert.Equal(plan.NewTable.Count, committed.Partitions.Count);
@@ -171,7 +166,6 @@ public sealed class InternalInstallExecutionTests
             Assert.Equal(userdataBefore.StartSector, userdataAfter.StartSector);
             Assert.Equal(userdataBefore.PartUuid, userdataAfter.PartUuid);
 
-            // The ESP payload bytes landed in the ARMADA partition (first 4 KiB match the plan file).
             var esp = committed.Partitions.First(partition => partition.Name == "ARMADA");
             byte[] espOnDevice = rig.Device.ReadSectors(1, esp.StartSector, 8);
             byte[] espPlanHead = new byte[4096];
@@ -182,21 +176,17 @@ public sealed class InternalInstallExecutionTests
 
             Assert.Equal(espPlanHead, espOnDevice);
 
-            // The boot payload matches the fixture range byte for byte.
             var bootPartition = committed.Partitions.First(partition => partition.Name == "ARMADA_BOOT");
             byte[] bootOnDevice = rig.Device.ReadSectors(1, bootPartition.StartSector, fixture.BootBytes.Length / 512);
             Assert.Equal(TestRig.Sha256Hex(fixture.BootBytes), TestRig.Sha256Hex(bootOnDevice));
 
-            // The root payload matches the fixture range byte for byte.
             var rootPartition = committed.Partitions.First(partition => partition.Name == "ARMADA_ROOT");
             byte[] rootOnDevice = rig.Device.ReadSectors(1, rootPartition.StartSector, fixture.RootBytes.Length / 512);
             Assert.Equal(TestRig.Sha256Hex(fixture.RootBytes), TestRig.Sha256Hex(rootOnDevice));
 
-            // The userdata head is zeroed (the fresh-mode reset).
             byte[] head = rig.Device.ReadSectors(1, userdataBefore.StartSector, 16);
             Assert.All(head, b => Assert.Equal(0, b));
 
-            // Uninvolved LUNs kept their GPT.
             byte[] lun2GptAfter = rig.Device.ReadSectors(2, 0, 34);
             Assert.Equal(lun2GptBefore, lun2GptAfter);
         }

@@ -3,10 +3,6 @@
 Inspection and preparation are read-only; only a confirmed, single-use start
 may hand the fixed install command to systemd.  Every test uses an injected
 runner, so no real installer, partition tool, or systemd unit is ever run.
-
-Error codes asserted: inspection_failed, toosmall, invalid_android_size, battery_only,
-boot_disk_forbidden, boot_disk_unknown, confirmation_required, unknown_token, unit_running,
-target_changed, launch_failed, status_unavailable, not_succeeded, poweroff_failed.
 """
 
 import os, pathlib, subprocess, sys, tempfile, unittest

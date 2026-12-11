@@ -120,8 +120,8 @@ internal sealed class UefiVarStoreVariable
 }
 
 /// <summary>
-/// Strict byte-level Qualcomm PTBL/VAR2/DStr decoder. It deliberately accepts only the reviewed
-/// 4 KiB-page, two-bank type-4 profile; no absolute VAR2 or DStr offset is assumed.
+/// Qualcomm PTBL/VAR2/DStr decoder for the 4 KiB-page, two-bank type-4 profile.
+/// VAR2 and DStr offsets are not fixed.
 /// </summary>
 internal static class UefiVarStoreFormat
 {

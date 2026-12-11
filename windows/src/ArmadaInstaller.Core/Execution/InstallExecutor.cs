@@ -47,7 +47,6 @@ public static class InstallExecutor
         }
 
         // The UI freezes plan.WorkDirectory but does not create its internal scratch child.
-        // Creating it here is local-only and happens before any device command or write.
         Directory.CreateDirectory(scratchDirectory);
 
         DateTimeOffset started = DateTimeOffset.UtcNow;
@@ -91,7 +90,6 @@ public static class InstallExecutor
                 }).ToList(),
             }).ConfigureAwait(false);
 
-            // ---- pre-write re-check: the device must still match the frozen snapshot --------------
             currentStage = "device-preflight";
             report?.Report(CoreLocalization.T("Execute.DevicePreflight"));
             DeviceSnapshot snapshot = plan.Snapshot;
@@ -154,9 +152,7 @@ public static class InstallExecutor
                 },
             }).ConfigureAwait(false);
 
-            // ---- OpenABL A/B + settings, then ESP, /boot and root -----------------------------------
-            // Replacing ABL and setting its model/language happens before the destructive GPT/userdata
-            // phase, matching the official installer's bootloader-first order.
+            // Match the official installer's bootloader-first order.
             foreach (InstallWriteItem write in plan.OpenAblWrites.Concat(plan.PayloadWrites))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -189,7 +185,6 @@ public static class InstallExecutor
                 writeCallInvoked = false;
             }
 
-            // ---- GPT commit: primary then backup, each independently verified ----------------------
             foreach (InstallWriteItem write in new[] { plan.GptPrimaryWrite, plan.GptBackupWrite })
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -222,7 +217,6 @@ public static class InstallExecutor
                 writeCallInvoked = false;
             }
 
-            // ---- read back and decode the new table ------------------------------------------------
             currentStage = "gpt-decode";
             report?.Report(CoreLocalization.T("Execute.NewGptReadback"));
             GptTable committed = await DeviceSnapshotProbe.RereadGptAsync(
@@ -241,7 +235,6 @@ public static class InstallExecutor
                 }).ToList(),
             }).ConfigureAwait(false);
 
-            // ---- the fresh-mode reset: zero the userdata head --------------------------------------
             currentStage = "userdata-zero";
             currentWriteId = plan.UserdataZeroWrite.Id;
             writeCallInvoked = false;

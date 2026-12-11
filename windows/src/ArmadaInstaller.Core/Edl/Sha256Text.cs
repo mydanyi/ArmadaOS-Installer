@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/Sha256Text.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System;
 using System.Buffers;
 using System.IO;
@@ -11,14 +9,7 @@ using System.Threading;
 namespace ArmadaInstaller.Core;
 
 /// <summary>
-/// The one place for the SHA-256 text rules this installer shares: the lowercase 64-hex digest of some
-/// bytes, the exact shape a digest string must have, and the case-insensitive comparison of two digest
-/// strings.
-/// <para>
-/// Stateless and internal: it reads no environment, creates no file and keeps no buffer after returning.
-/// <see cref="Hex(ReadOnlySpan{byte})"/> and <see cref="HexOfStream"/> always produce lowercase text; a
-/// caller that must keep its own uppercase output applies <c>ToUpperInvariant</c> at that boundary.
-/// </para>
+/// Formats SHA-256 digests as 64 lowercase hex digits and compares digest text case-insensitively.
 /// </summary>
 internal static class Sha256Text
 {
@@ -56,7 +47,6 @@ internal static class Sha256Text
                     break;
                 }
 
-                // A token cancelled by that read itself stops here, before this chunk is hashed.
                 cancellationToken.ThrowIfCancellationRequested();
                 hash.AppendData(buffer, 0, read);
             }

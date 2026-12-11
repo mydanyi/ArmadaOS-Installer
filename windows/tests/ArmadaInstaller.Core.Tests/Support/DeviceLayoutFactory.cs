@@ -10,10 +10,6 @@ using ArmadaInstaller.Core.Images;
 using ArmadaInstaller.Core.Tests.Support;
 namespace ArmadaInstaller.Core.Tests.Support;
 
-/// <summary>
-/// Builds synthetic device layouts and synthetic official-image fixtures. Everything is generated
-/// from deterministic patterns; no real firmware is ever committed to the repository.
-/// </summary>
 public static class DeviceLayoutFactory
 {
     public const string UserdataName = "userdata";
@@ -82,7 +78,6 @@ public static class DeviceLayoutFactory
             },
             withUserdata: lun == 1);
 
-        // Return the decoded specs: parse the fragments back so callers see the final numbers.
         GptTable table = OriginalGptImporter.Parse(
             primary, backup, sectorSize, totalSectors * sectorSize);
         return table.Partitions
@@ -119,7 +114,6 @@ public static class DeviceLayoutFactory
     private static Guid DiskGuid(int lun) => NewGuid("disk-lun" + lun);
 }
 
-/// <summary>Type GUIDs used by the synthetic layouts.</summary>
 public static class InstallLayout
 {
     public const string LinuxType = "0fc63daf-8483-4772-8e79-3d69d8477de4";
@@ -129,8 +123,7 @@ public static class InstallLayout
 /// <summary>
 /// Builds a synthetic "official image" gzip file with the verified three-partition MBR layout:
 /// a FAT16 ESP (with the four required loader entries), an ext4-flavoured /boot partition and a
-/// Btrfs-flavoured root partition. Small by design; the parser's size gates are exercised
-/// separately against the real image.
+/// Btrfs-flavoured root partition.
 /// </summary>
 public sealed class FixtureImage
 {

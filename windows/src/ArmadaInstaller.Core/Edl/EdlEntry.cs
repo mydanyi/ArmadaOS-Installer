@@ -1,8 +1,6 @@
 // Adapted from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/EdlEntry.cs and the offline
-// route of GlobalEdlBinding.cs, GPL-3.0-or-later). The Android maintenance identity was replaced
-// by the leaner ArmadaInstaller AndroidEntryIdentity; the strict endpoint and serial proofs are
-// carried over unchanged.
+// route of GlobalEdlBinding.cs, GPL-3.0-or-later).
 
 using System;
 using System.Collections.Generic;
@@ -14,8 +12,7 @@ using System.Threading.Tasks;
 namespace ArmadaInstaller.Core.Edl;
 
 /// <summary>
-/// Android identity proven over ADB, reduced to what an EDL entry needs: the decimal SoC serial and
-/// the model string Android reported. The installer never invents either value.
+/// Decimal SoC serial and model string reported by Android over ADB.
 /// </summary>
 public sealed record AndroidEntryIdentity(string SocSerial, string? Model);
 
@@ -29,29 +26,15 @@ public sealed record EdlEntryResult(
     string BusSerialHex);
 
 /// <summary>
-/// Enters or observes EDL mode. Two routes exist and are kept strictly apart:
-/// <list type="bullet">
-/// <item><description>
-/// The Android route: exactly one <c>adb reboot edl</c> (or no command at all, for the wait-only
-/// variant), then polling for the sole matching <c>VID_05C6/PID_9008</c> endpoint that proves the
-/// SoC serial Android reported.
-/// </description></item>
-/// <item><description>
-/// The manual route: the user has already put the device into 9008 and this class only observes the
-/// present endpoints, requiring exactly one EDL instance with one unambiguous, usable bus serial.
-/// No Android identity is invented.
-/// </description></item>
-/// </list>
+/// Android entry matches the sole 9008 endpoint to the serial obtained before reboot.
+/// Manual entry observes an existing 9008 endpoint without an Android identity.
 /// </summary>
 public sealed class EdlEntry
 {
-    /// <summary>Timeout of the single <c>adb reboot edl</c> command.</summary>
     public static readonly TimeSpan RebootTimeout = TimeSpan.FromSeconds(10);
 
-    /// <summary>Upper bound for the endpoint discovery window.</summary>
     public static readonly TimeSpan DiscoveryTimeout = TimeSpan.FromSeconds(90);
 
-    /// <summary>Delay between two endpoint queries.</summary>
     public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
 
     private string AdbPath { get; }

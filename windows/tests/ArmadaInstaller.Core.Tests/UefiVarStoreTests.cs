@@ -8,10 +8,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Offline-only coverage against the reviewed 512 KiB Odin3 uefivarstore. No test opens a device,
-/// invokes EDL, or writes to the research fixture; all corruption and capacity cases use byte[] copies.
-/// </summary>
 public sealed class UefiVarStoreTests
 {
     [Fact]

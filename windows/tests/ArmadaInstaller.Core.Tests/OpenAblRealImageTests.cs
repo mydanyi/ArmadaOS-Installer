@@ -5,11 +5,13 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>Real official-image coverage for every model exposed by OpenABL, not a synthetic subset.</summary>
 public sealed class OpenAblRealImageTests
 {
+    private const string Official20261109Sha256 =
+        "5e27e294ba73bda74c09d4b1b7b3913c497f1640d63dd961e138ba98f6712d9f";
+
     [Fact]
-    public async Task Real_image_loads_all_30_models_and_verifies_every_soc_abl_payload()
+    public async Task Real_image_loads_expected_models_and_verifies_every_soc_abl_payload()
     {
         string? imagePath = Environment.GetEnvironmentVariable("ARMADA_REAL_IMAGE");
         string? expectedSha = Environment.GetEnvironmentVariable("ARMADA_REAL_IMAGE_SHA");
@@ -36,9 +38,17 @@ public sealed class OpenAblRealImageTests
                 await File.ReadAllBytesAsync(espPath, CancellationToken.None),
                 enforceEspProfile: false);
 
+            bool isOfficial20261109 = string.Equals(
+                image.GzSha256, Official20261109Sha256, StringComparison.OrdinalIgnoreCase);
+
             var packages = new List<OpenAblImagePackage>();
             foreach (ArmadaSupportedDevice device in ArmadaDeviceCatalog.Devices)
             {
+                if (isOfficial20261109 && device.DtbName == "qcs8550-ayaneo-pocketsmini")
+                {
+                    continue;
+                }
+
                 OpenAblImagePackage package = OpenAblImagePackage.Load(
                     esp, device, OpenAblReleasePins.RequireSha256(device.Soc));
                 Assert.Equal(device.DisplayName, package.Model);
@@ -51,7 +61,7 @@ public sealed class OpenAblRealImageTests
                 packages.Add(package);
             }
 
-            Assert.Equal(30, packages.Count);
+            Assert.Equal(isOfficial20261109 ? 29 : 30, packages.Count);
             foreach (IGrouping<string, OpenAblImagePackage> group in packages.GroupBy(package =>
                          package.AblPath.Split('/')[1]))
             {

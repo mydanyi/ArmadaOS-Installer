@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/DeviceTransport.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -10,7 +8,6 @@ using System.Text;
 
 namespace ArmadaInstaller.Core;
 
-/// <summary>Which of the two piped streams one <see cref="ProcessOutputLine"/> was read from.</summary>
 public enum ProcessOutputStream
 {
     Stdout,
@@ -18,28 +15,14 @@ public enum ProcessOutputStream
 }
 
 /// <summary>
-/// One complete frame of live process output, observed before the process reported its exit code.
-/// <para>
-/// <see cref="Text"/> never contains the delimiter. <see cref="Terminator"/> is the delimiter that actually
-/// ended the frame — <c>"\r"</c>, <c>"\n"</c> or <c>"\r\n"</c> — and <see cref="string.Empty"/> for a final
-/// frame that ended at end of stream without one. Concatenating <see cref="Text"/> and
-/// <see cref="Terminator"/> in delivery order therefore reproduces that stream byte for byte as decoded;
-/// this live view is never the source of <see cref="ProcessResult"/>, whose text stays the original capture.
-/// </para>
+/// A frame of decoded output. <see cref="Text"/> excludes the original CR, LF or CRLF delimiter,
+/// stored in <see cref="Terminator"/>. An unterminated final frame has an empty terminator.
 /// </summary>
 public sealed record ProcessOutputLine(ProcessOutputStream Stream, string Text, string Terminator);
 
 /// <summary>
-/// One external command, expressed as an executable plus an already separated argument vector.
-/// <para>
-/// The arguments are separated here and must stay separated: no layer below this record may re-join
-/// them into a command line, re-quote them or hand them to a shell. A serial such as
-/// <c>-s all</c> therefore cannot turn into an option or a second command.
-/// </para>
-/// <para>
-/// <see cref="Timeout"/> is always finite and positive. A device query that hangs must fail with a
-/// readable error instead of blocking the installer forever.
-/// </para>
+/// An executable with separate arguments and a finite, positive timeout. Pass each argument
+/// unchanged; do not join them into a shell command.
 /// </summary>
 public sealed record ProcessCommand(string Executable, IReadOnlyList<string> Arguments, TimeSpan Timeout)
 {
@@ -72,9 +55,7 @@ public sealed record ProcessCommand(string Executable, IReadOnlyList<string> Arg
 public sealed record ProcessResult(int ExitCode, string StandardOutput, string StandardError);
 
 /// <summary>
-/// The only boundary through which the installer may start an external program.
-/// <see cref="DeviceTransport"/> depends on this interface instead of starting processes itself, so tests
-/// substitute a fake and never launch a real adb or fastboot binary.
+/// Runs external commands without a shell.
 /// </summary>
 public interface ICommandRunner
 {
@@ -117,9 +98,7 @@ public sealed class ProcessRunner : ICommandRunner
     private static readonly TimeSpan CleanupDrainLimit = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
-    /// Size of the per-stream read buffer used when live output is observed. It is deliberately small so a
-    /// frame reaches the observer as soon as the child writes it, and it is only ever a read buffer: the
-    /// delimiter that ends a frame is decided by the characters, never by where a read happened to stop.
+    /// Read boundaries are independent of frame delimiters.
     /// </summary>
     private const int StreamReadBufferSize = 256;
 
@@ -142,7 +121,6 @@ public sealed class ProcessRunner : ICommandRunner
                 CoreLocalization.T("Process.ArgumentsMissing", command.Executable), nameof(command));
         }
 
-        // A call that arrives already cancelled must not launch anything at all.
         cancellationToken.ThrowIfCancellationRequested();
 
         var startInfo = new ProcessStartInfo
@@ -154,15 +132,11 @@ public sealed class ProcessRunner : ICommandRunner
             RedirectStandardError = true,
         };
 
-        // Every argument goes in as its own argv entry: nothing is joined, quoted or handed to a shell, so a
-        // value such as "-s all" can never turn into a second option or a second command.
         foreach (var argument in command.Arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
-        // Applied to this one new ProcessStartInfo only: the installer's own current directory is never
-        // changed, and an empty value simply keeps the inherited directory.
         if (!string.IsNullOrEmpty(command.WorkingDirectory))
         {
             startInfo.WorkingDirectory = command.WorkingDirectory;
@@ -195,9 +169,6 @@ public sealed class ProcessRunner : ICommandRunner
 
         var token = timeoutOrCancellation.Token;
 
-        // With an observer set the same two pipes are read in small chunks while the process runs, so every
-        // complete frame is delivered before the exit code exists. Without one the whole-stream capture below
-        // stays exactly as it was.
         if (command.OutputReceived is not null)
         {
             return await RunWithOutputEventsAsync(process, command, command.OutputReceived, token, cancellationToken)
@@ -213,11 +184,7 @@ public sealed class ProcessRunner : ICommandRunner
         string standardError;
         try
         {
-            // Exit and both stream reads are awaited strictly together: the run is only a success once the
-            // process ended *and* both pipes are closed. A child that keeps a pipe open therefore surfaces as
-            // a timeout instead of a truncated "successful" capture, and the single linked token bounds the
-            // whole group, so the command timeout covers the reads too. A read failure on the normal path is
-            // not swallowed but propagates to the caller.
+            // A descendant may keep a pipe open after process exit; the timeout also bounds both reads.
             await Task.WhenAll(process.WaitForExitAsync(token), standardOutputTask, standardErrorTask)
                 .ConfigureAwait(false);
 
@@ -271,15 +238,9 @@ public sealed class ProcessRunner : ICommandRunner
     }
 
     /// <summary>
-    /// One run with live output: both pipes are pumped concurrently in small chunks, every complete frame is
-    /// handed to the observer while the process is still alive, and the raw text is captured independently
-    /// from those same chunks so <see cref="ProcessResult"/> never depends on what the observer saw.
-    /// <para>
-    /// Exit and both end-of-stream reads are still one group under the command timeout, so a child that keeps
-    /// a pipe open stays a timeout. An observer or read failure stops only this run's process and cancels the
-    /// sibling pump at once, and that first failure is then rethrown unchanged instead of being replaced by a
-    /// timeout after the process had to be killed.
-    /// </para>
+    /// Pumps both streams under the command timeout, retaining the raw capture independently of
+    /// frame delivery. An observer or read failure stops the child and sibling pump; the original
+    /// exception takes precedence over the resulting cancellation.
     /// </summary>
     private static async Task<ProcessResult> RunWithOutputEventsAsync(
         Process process,
@@ -494,10 +455,6 @@ public sealed class ProcessRunner : ICommandRunner
         }
     }
 
-    /// <summary>
-    /// Hands one complete frame to the observer. The frame is built before the buffer is cleared, so the
-    /// observer always sees the text that belongs to its own terminator.
-    /// </summary>
     private static void DeliverFrame(
         ProcessOutputStream stream,
         StringBuilder text,
@@ -569,9 +526,7 @@ public sealed class ProcessRunner : ICommandRunner
     private static void Rethrow(Exception failure) => ExceptionDispatchInfo.Capture(failure).Throw();
 
     /// <summary>
-    /// Terminates only the process this call started, and only while it is still running. No process is ever
-    /// looked up by name or enumerated, so an unrelated adb server, device session or fastboot client is
-    /// never stopped by this installer.
+    /// Stops only the process started by this run, never another process with the same name.
     /// </summary>
     private static void StopOwnProcess(Process process)
     {

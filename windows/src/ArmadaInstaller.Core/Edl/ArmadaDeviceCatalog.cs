@@ -6,9 +6,7 @@ using System.Linq;
 namespace ArmadaInstaller.Core.Edl;
 
 /// <summary>
-/// One device in Armada OS's official support matrix. This is deliberately separate from
-/// <see cref="DeviceProfile"/>: official Armada support does not prove that this Windows prototype
-/// has a reviewed Sahara hardware id, loader, storage geometry and partition layout.
+/// An officially supported Armada device may have no matching EDL <see cref="DeviceProfile"/>.
 /// </summary>
 public sealed class ArmadaSupportedDevice
 {
@@ -45,9 +43,9 @@ public sealed class ArmadaSupportedDevice
 }
 
 /// <summary>
-/// The exact OpenABL model menu exposed by verified Armada images. OpenABL v1.2 scans
-/// dtbs/qcom/*.dtb and displays each DTB root model; these 30 names include panel and control-layout
-/// variants. The Freedom tablet profile catalog is not an input and must never be presented as one.
+/// OpenABL v1.2 builds the model menu from the root model of each dtbs/qcom/*.dtb,
+/// including separate entries for panel and control-layout variants.
+/// Pocket S Mini requires an image containing its DTB.
 /// </summary>
 public static class ArmadaDeviceCatalog
 {
@@ -66,7 +64,6 @@ public static class ArmadaDeviceCatalog
         new("AYANEO Pocket S2", "SM8650", "sm8650-ayaneo-ps2", "Pocket S2"),
 
         // AYN's compact aliases agree with the Armada DTS and AYN recovery-package device names.
-        // Odin3 is also the exact Android value in the reported rejection; do not fuzzy-match it.
         new("AYN Odin 2", "SM8550", "qcs8550-ayn-odin2", "Odin2"),
         new("AYN Odin 2 Mini", "SM8550", "qcs8550-ayn-odin2mini", "Odin2Mini"),
         new("AYN Odin 2 Portal", "SM8550", "qcs8550-ayn-odin2portal", "Odin2Portal"),

@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/WindowsQualcommDriver.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -15,19 +13,8 @@ using ArmadaInstaller.Core.Edl;
 namespace ArmadaInstaller.Core;
 
 /// <summary>
-/// Read-only readiness probe for the Qualcomm 9008 Windows driver package.
-/// <para>
-/// The probe never opens a device, never opens a COM port, never starts a process and never installs
-/// anything. On Windows x64 it (1) enumerates the published <c>oem*.inf</c> files through SetupAPI,
-/// (2) keeps only INFs that declare a native <c>NTamd64</c> model for the exact USB VID_05C6/PID_9008
-/// pair, (3) maps each such published INF to its DriverStore location, reads <c>DriverVer</c> from
-/// <c>[Version]</c> and verifies the store INF against its registered catalog, and (4) inspects the actual
-/// binding of every present 9008 endpoint (service, bound published INF, devnode status).
-/// </para>
-/// <para>
-/// <see cref="Decide"/> is pure and platform-neutral; all evidence is captured into
-/// <see cref="DriverEvidenceSnapshot"/> first so the verdict can be tested without a live Windows host.
-/// </para>
+/// Checks published NTamd64 packages for VID_05C6/PID_9008 against their DriverStore catalogs
+/// and inspects the binding and status of each present endpoint without opening the device.
 /// </summary>
 public sealed partial class WindowsQualcommDriver
 {
@@ -337,10 +324,6 @@ public sealed partial class WindowsQualcommDriver
         return null;
     }
 
-    /// <summary>
-    /// The pure verdict over captured evidence. Nothing here touches the OS, so it is exercised directly
-    /// by tests for every state, including the failures that must never be reported as ready.
-    /// </summary>
     internal static WindowsDriverCheckResult Decide(DriverEvidenceSnapshot evidence)
     {
         if (!evidence.WindowsSupported)

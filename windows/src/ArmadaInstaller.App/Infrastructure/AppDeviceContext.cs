@@ -12,9 +12,7 @@ using ArmadaInstaller.Core.Snapshot;
 namespace ArmadaInstaller.App.Infrastructure;
 
 /// <summary>
-/// One shared device context for the whole application: the selected profile, the staged toolchain
-/// and the current session. The user re-detects after every physical reconnect; nothing here is
-/// cached across reconnection.
+/// A physical reconnect requires fresh device identification before reusing a profile.
 /// </summary>
 public sealed class AppDeviceContext
 {
@@ -73,10 +71,8 @@ public sealed class AppDeviceContext
     }
 
     /// <summary>
-    /// Detects the manually-entered 9008 device, proves the endpoint/bus serial, identifies the
-    /// model through the bundled edl-ng client (read-only Sahara identify), resolves the reviewed
-    /// profile from the reported hardware id, then stages the synthesized toolchain and proves the
-    /// initial loader. A reconnect always re-probes.
+    /// For manual 9008 entry, match the endpoint serial and identify the HWID with a read-only
+    /// Sahara query before selecting a loader.
     /// </summary>
     public async Task<EdlSession> EnsureSessionAsync(
         Action<UiMessage> report,
@@ -101,10 +97,7 @@ public sealed class AppDeviceContext
     }
 
     /// <summary>
-    /// Handheld-first route: wait for a booted Android over adb, read its model/SoC serial, resolve
-    /// the reviewed profile, then issue exactly one <c>adb reboot edl</c> and prove the 9008 endpoint
-    /// that matches the SoC serial Android reported. Developer options / USB debugging are guided
-    /// in the wizard before this call.
+    /// Issue one <c>adb reboot edl</c> and match the resulting 9008 endpoint to Android's SoC serial.
     /// </summary>
     public async Task<EdlSession> EnsureSessionFromAndroidAsync(
         Action<UiMessage> report,
@@ -216,10 +209,6 @@ public sealed class AppDeviceContext
         return result.ExitCode == 0 ? (result.StandardOutput ?? string.Empty).Trim() : string.Empty;
     }
 
-    /// <summary>
-    /// Shared tail of both entry routes: identify the model through the bundled edl-ng client,
-    /// stage the synthesized toolchain for the resolved profile and prove the initial loader.
-    /// </summary>
     private async Task<EdlSession> ProveSessionAsync(
         EdlEntryResult entryResult,
         Action<UiMessage> report,
@@ -335,11 +324,8 @@ public sealed class AppDeviceContext
     }
 
     /// <summary>
-    /// Synthesizes the manifest-first toolchain archive from the bundled, reviewed assets: the
-    /// edl-ng client and libusb runtime plus exactly the loader materials the resolved profile
-    /// pins. Client and usb library are pinned to the reviewed hashes recorded at packaging time;
-    /// loader bytes are pinned by the profile and re-hashed again by <see cref="EdlToolchain"/> at
-    /// staging, so a tampered or stale extraction is rejected before anything reaches the device.
+    /// Build a manifest-first archive using the bundled client and libusb hashes and the
+    /// profile's loader pins. <see cref="EdlToolchain"/> verifies the bytes again before upload.
     /// </summary>
     private static readonly (long Bytes, string Sha256) ReviewedClientPin =
         (12_016_689, "b70b21042f6f5105624cc6d2953a41418d1ca64906cb0c9cba8eddb96e44e0ac");

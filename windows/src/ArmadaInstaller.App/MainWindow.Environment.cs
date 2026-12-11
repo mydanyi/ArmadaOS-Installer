@@ -12,9 +12,7 @@ using ArmadaInstaller.Core;
 namespace ArmadaInstaller.App;
 
 /// <summary>
-/// Environment &amp; driver preparation page. Check semantics (read-only SetupAPI probes,
-/// IsReady-only readiness, INF DriverVer display) follow the ported Core driver inspectors;
-/// the page layout and gating mirror ArmadaOS-Freedom's environment view (GPL-3.0-or-later).
+/// Layout and readiness checks adapted from ArmadaOS-Freedom's environment view (GPL-3.0-or-later).
 /// </summary>
 public partial class MainWindow
 {
@@ -172,8 +170,7 @@ public partial class MainWindow
     private void RenderEnvironmentGates()
     {
         BtnEnvNext.IsEnabled = !_busy && !_envChecking && EnvironmentIsReady;
-        // Freedom semantics: the repair entry is available whenever the platform is ready and the
-        // bundled driver packages are unpacked — regardless of whether a driver is currently missing.
+        // Repair remains available even when all drivers are installed.
         BtnEnvInstallDriver.IsEnabled =
             !_busy && !_envChecking && _platformReady && _device.BundledToolsReady;
         BtnEnvInstallDriver.ToolTip = T(_device.BundledToolsReady
@@ -299,8 +296,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Re-packs the bundled tools under the freshly resolved work root so the asset directory
-    /// always tracks the active work location; extraction re-verifies length + SHA-256.
+    /// Re-extract tools when the work root changes.
     /// </summary>
     private async Task ReextractAssetsAsync()
     {

@@ -6,7 +6,6 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>Offline conformance tests for OpenABL v1.2 Core/SettingsStore; no device is accessed.</summary>
 public sealed class OpenAblSettingsStoreTests
 {
     [Fact]

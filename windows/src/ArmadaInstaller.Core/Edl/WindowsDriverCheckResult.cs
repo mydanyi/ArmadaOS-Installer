@@ -1,7 +1,5 @@
 ﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/WindowsDriverCheckResult.cs, GPL-3.0-or-later).
-// Changes for ArmadaInstaller: namespace rename plus explicit identifier renames below;
-// logic is otherwise carried over unchanged unless marked by later in-file comments.
 using System.Collections.Generic;
 
 namespace ArmadaInstaller.Core;
@@ -42,9 +40,7 @@ public record WindowsDriverCheckResult(
     string? Detail)
 {
     /// <summary>
-    /// True only when the driver is actually usable: a verified package is staged or a healthy endpoint is
-    /// bound to one. <see cref="WindowsDriverCheckState.Problem"/>, <see cref="WindowsDriverCheckState.Unknown"/>
-    /// and <see cref="WindowsDriverCheckState.Missing"/> are never ready.
+    /// A verified package is staged or a healthy endpoint is bound to one.
     /// </summary>
     public bool IsReady => State is WindowsDriverCheckState.Prepared or WindowsDriverCheckState.Connected;
 
@@ -130,8 +126,7 @@ internal sealed record DriverEndpointEvidence(
 }
 
 /// <summary>
-/// Everything the pure decision needs, and nothing that requires a live OS. Tests construct this shape
-/// through reflection because the assembly has no InternalsVisibleTo.
+/// Package and endpoint observations used to determine driver readiness.
 /// </summary>
 internal sealed record DriverEvidenceSnapshot(
     bool WindowsSupported,

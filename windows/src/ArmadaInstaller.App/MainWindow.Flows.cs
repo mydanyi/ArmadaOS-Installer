@@ -12,8 +12,7 @@ using ArmadaInstaller.Core.Snapshot;
 namespace ArmadaInstaller.App;
 
 /// <summary>
-/// The three verified flows wired into the step wizard. Every plan/confirmation text is rendered
-/// from the frozen Core records; the UI never recomputes partition math.
+/// Render confirmations from the frozen Core plan; do not recalculate partition sizes in the UI.
 /// </summary>
 public partial class MainWindow
 {
@@ -82,8 +81,6 @@ public partial class MainWindow
         }
     }
 
-    // ------------------------------------------------------------------ step gates
-
     private bool CanEnterStep(int step)
     {
         if (_busy)
@@ -113,8 +110,6 @@ public partial class MainWindow
         ("restore", 2) => "StepRefusal.RestoreBackup",
         _ => "StepRefusal.Generic",
     });
-
-    // ------------------------------------------------------------------ install
 
     private async void BtnPickImage_Click(object sender, RoutedEventArgs e)
     {
@@ -394,8 +389,6 @@ public partial class MainWindow
         }
     }
 
-    // ------------------------------------------------------------------ backup
-
     private async void BtnBackupDetect_Click(object sender, RoutedEventArgs e) => await DetectBackupAsync(true);
 
     private async void BtnBackupDetectManual_Click(object sender, RoutedEventArgs e) => await DetectBackupAsync(false);
@@ -530,8 +523,6 @@ public partial class MainWindow
             ShowStep(_step);
         }
     }
-
-    // ------------------------------------------------------------------ restore
 
     private async void BtnRestoreDetect_Click(object sender, RoutedEventArgs e) => await DetectRestoreAsync(false);
 

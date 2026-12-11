@@ -1,7 +1,6 @@
 // Adapted from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/EdlClient.cs evidence
-// records, GPL-3.0-or-later). The records are carried over unchanged; the LUN-range validation
-// against the device profile was added for the Armada Windows installer.
+// records, GPL-3.0-or-later).
 
 using System;
 
@@ -12,9 +11,8 @@ namespace ArmadaInstaller.Core.Edl;
 /// <c>storage_info</c> payload. <see cref="TotalSectors"/> is <c>total_blocks</c> (sectors, not bytes) and
 /// <see cref="SectorSize"/> is the reported logical <c>block_size</c> for that same LUN context.
 /// <para>
-/// Geometry belongs to the LUN it was probed for; it is evidence from one probe and is never reused as a
-/// global device-wide sector size. A UFS product string, serial number or firmware version inside the same
-/// payload is not a device identity and never substitutes for the bound bus identity.
+/// Geometry applies only to the probed LUN. UFS product, serial and firmware fields do not identify
+/// the bound USB endpoint.
 /// </para>
 /// </summary>
 public sealed record EdlGeometry(int Lun, int SectorSize, long TotalSectors);
@@ -24,8 +22,7 @@ public sealed record EdlGeometry(int Lun, int SectorSize, long TotalSectors);
 /// the client actually selected; <see cref="SaharaSerialHex"/> and <see cref="HardwareId"/> are present only
 /// when the initial loader upload proved them.
 /// <para>
-/// Success means the command exited 0 and the selected transport/probe markers were observed. A command
-/// that merely "finished" is not success, and this record says nothing about Firehose write readiness.
+/// Exit code 0 and the transport and probe markers establish probe success, not write readiness.
 /// </para>
 /// </summary>
 public sealed record EdlProbeEvidence(
@@ -72,9 +69,7 @@ public sealed record EdlWriteEvidence(
     ProcessResult Command);
 
 /// <summary>
-/// Evidence of one completed readback verification: an independently read sector range whose file length
-/// and SHA-256 equal the claimed values. This is the only "verified" state this installer recognises;
-/// an acknowledged write alone is never verification.
+/// Independent readback of the sector range matched both the expected file length and SHA-256.
 /// </summary>
 public sealed record EdlReadbackEvidence(
     EdlGeometry Geometry,

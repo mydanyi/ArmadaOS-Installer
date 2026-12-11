@@ -7,8 +7,6 @@
     <Description>Armada OS Windows 9008 安装助手：EDL 传输层、GPT 处理、镜像解析、备份/还原与安装计划。</Description>
   </PropertyGroup>
 
-  <!-- The EDL layer is pure BCL: the edl-ng client is driven through the process boundary and
-       every other capability (gzip, hashing, JSON) is provided by the base class library. -->
   <ItemGroup>
     <InternalsVisibleTo Include="ArmadaInstaller.Core.Tests" />
   </ItemGroup>

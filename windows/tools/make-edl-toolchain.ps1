@@ -1,10 +1,7 @@
 # make-edl-toolchain.ps1 — builds edl-toolchain.zip for ArmadaInstaller (Windows x64).
 #
-# The installer (EdlToolchain.LoadAsync) only accepts archives whose FIRST entry is
-# manifest.json (schemaVersion 1, platform windows-x64), whose remaining entries are
-# exactly the manifest-declared files, and whose loader roles restate the device
-# profile's reviewed pins (role/path/bytes/sha256) field-for-field. This script
-# produces that layout and self-verifies it after writing.
+# EdlToolchain.LoadAsync requires manifest.json first, followed only by the declared
+# payloads. Loader roles, paths, sizes and hashes must match the device profile.
 #
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File tools\make-edl-toolchain.ps1 `
@@ -43,8 +40,6 @@ function Get-FileSha256Lower([string]$LiteralPath) {
     (Get-FileHash -Algorithm SHA256 -LiteralPath $LiteralPath).Hash.ToLowerInvariant()
 }
 
-# ---------------------------------------------------------------- read the profile
-
 if (-not (Test-Path -LiteralPath $ProfileJson -PathType Leaf)) {
     throw "Profile JSON not found: $ProfileJson"
 }
@@ -62,8 +57,6 @@ if (-not (Test-Path -LiteralPath $MaterialsDir -PathType Container)) {
     throw "Materials directory not found: $MaterialsDir"
 }
 $materialsRoot = (Resolve-Path -LiteralPath $MaterialsDir).Path
-
-# ---------------------------------------------------------------- build the manifest entries
 
 $entries = New-Object System.Collections.Generic.List[object]
 $rolesSeen = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -107,8 +100,6 @@ foreach ($material in @($profile.materials)) {
 }
 
 if ($entries[2].path -ne $profile.loaderEntryPath) {
-    # The firehose entry the installer launches is profile.loaderEntryPath; warn loudly when
-    # the first material does not line up with it.
     Write-Warning ("The first loader material path '{0}' differs from profile loaderEntryPath '{1}'; " -f $entries[2].path, $profile.loaderEntryPath) +
         "the installer will launch the profile's path."
 }
@@ -123,8 +114,6 @@ $manifest = [ordered]@{
 }
 
 $manifestJson = $manifest | ConvertTo-Json -Depth 5
-
-# ---------------------------------------------------------------- write the zip (manifest first)
 
 $OutputPath = [System.IO.Path]::GetFullPath($OutputPath)
 $outDir = Split-Path -Parent $OutputPath
@@ -160,8 +149,6 @@ try {
     }
 }
 finally { $zip.Dispose() }
-
-# ---------------------------------------------------------------- read back and self-verify
 
 $verify = [System.IO.Compression.ZipFile]::OpenRead($OutputPath)
 try {

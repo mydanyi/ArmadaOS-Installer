@@ -1,23 +1,8 @@
 #!/usr/bin/env python3
-"""Standalone, image-only integration proof for the TF reserve conversion.
+"""Check TF reserve conversion on a sparse GPT image, without mounting a device.
 
-This script is meant to be run inside the remote test container.  It creates a
-*regular* sparse image file (never ``/dev``, never a loop device, never a host
-mount), lays down a native three-partition mixed GPT, writes known Android
-sentinels, and then exercises the production contract end to end at the image
-level:
-
-* ``tf_card.validate_handoff`` / ``tf_card.validate_layout`` must accept the
-  fabricated layout against the card identity we independently chose;
-* the exact production typecode change ``sgdisk --typecode=1:8300 <disk>`` must
-  retype only ``p1`` and leave every Android GUID, geometry and byte untouched;
-* only the reserve region is formatted, with an explicit offset and an explicit
-  block count plus ``nodiscard`` (so nothing outside ``p1`` is ever written);
-* the reserve is a real ext4 filesystem with the ``ARMADA_TF_<cid6>`` label, and
-  the Android sentinel bytes are byte-for-byte unchanged.
-
-It prints a JSON proof document to stdout and exits non-zero on any difference.
-It proves image-level invariants, not behaviour on a real SD card.
+Verify that retyping and formatting p1 leaves Android partition geometry, GUIDs
+and sentinel bytes unchanged. Print the results as JSON and exit nonzero on failure.
 """
 
 import hashlib
@@ -124,7 +109,6 @@ def _checks(image):
     table_before = _sfdisk(image)
     parts_before = [_record_part(part) for part in table_before["partitions"]]
 
-    # The production domain contract must accept the fabricated layout.
     handoff = tf_card.validate_handoff({
         "magic": "armada-tf-handoff", "schema_version": 1, "card_cid": CID,
         "disk_bytes": DISK_BYTES, "linux_ratio": 50, "public_fs_uuid": "1A2B-3C4D",
@@ -133,7 +117,6 @@ def _checks(image):
     tf_card.validate_layout(table_before, handoff, CID, DISK_BYTES)
     proof.append({"name": "production_layout_accepted", "ok": True})
 
-    # The exact production typecode change, on the image file.
     changed = _run(["sgdisk", "--typecode=1:8300", str(image)])
     proof.append({"name": "typecode_change_ok", "ok": changed.returncode == 0,
                   "detail": "" if changed.returncode == 0 else (changed.stderr or "").strip()})
@@ -187,7 +170,7 @@ def main(argv=None):
     try:
         _build_image(image)
         checks = _checks(image)
-    except Exception as error:  # a difference or a tool failure is a hard failure
+    except Exception as error:
         checks = [{"name": "integration", "ok": False, "detail": str(error)}]
     proof["checks"] = checks
     proof["ok"] = bool(checks) and all(check.get("ok") is True for check in checks)

@@ -13,7 +13,6 @@ internal enum ExistingInstallerDialogReason
     Unavailable,
 }
 
-/// <summary>Branded single-instance choice and its busy/unavailable outcomes.</summary>
 internal partial class ExistingInstallerDialog : Window
 {
     private const int DwmUseImmersiveDarkMode = 20;

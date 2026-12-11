@@ -99,8 +99,6 @@ class TfWorker:
         self._steam_uid = steam_uid
         self._status = {"state": "running", "phase": "preparing", "detail": ""}
 
-    # -- entry point --------------------------------------------------------
-
     def run(self):
         try:
             self._execute()
@@ -118,7 +116,7 @@ class TfWorker:
             if not plan.get(key):
                 raise WorkerError("invalid_plan", "the plan record is incomplete")
         cid = str(plan["card_cid"]).lower()
-        tf_card.validate_handoff(plan["handoff"])  # the descriptor must stay valid
+        tf_card.validate_handoff(plan["handoff"])
         self._set_phase("preparing", "Validating the card %s" % plan["device"])
         inspector = tf_inspection.TfInspector(runner=self._runner, sysfs_dir=self._sysfs,
                                               runtime_dir=self._runtime,
@@ -147,10 +145,7 @@ class TfWorker:
         # Registration talks to a user session and never touches the card, so it
         # runs after the automount lock is released.
         self._register(library)
-        # Keep the registration flags the worker set while marking success.
         self._update(state="succeeded", phase="registering")
-
-    # -- format -------------------------------------------------------------
 
     def _already_formatted(self, cid, plan, got):
         """True when a durable formatted checkpoint matches the live reserve.
@@ -242,8 +237,6 @@ class TfWorker:
                 "reserve_type": got.get("reserve_type"), "android_parts": android,
                 "linux_fs_uuid": got.get("filesystem_uuid")}
 
-    # -- mount --------------------------------------------------------------
-
     def _mount(self, got):
         reserve = got["reserve_device"]
         self._set_phase("mounting", "Mounting %s" % reserve)
@@ -303,8 +296,6 @@ class TfWorker:
                 return entry
         return None
 
-    # -- marker and library -------------------------------------------------
-
     def _write_marker(self, mountroot, plan, got):
         root_real = Path(mountroot).resolve()
         marker = Path(mountroot) / MARKER_NAME
@@ -350,8 +341,6 @@ class TfWorker:
             except OSError as error:
                 raise WorkerError("library_failed", "could not own %s: %s" % (path, error)) from error
         return library
-
-    # -- steam registration -------------------------------------------------
 
     def _register(self, library):
         self._set_phase("registering", "Registering the Steam library")
@@ -420,8 +409,6 @@ class TfWorker:
                 if os.path.normpath(found) == wanted:
                     return True
         return False
-
-    # -- plumbing -----------------------------------------------------------
 
     def _checked(self, argv, timeout=30, optional=False):
         result = self._run(argv, check=False, timeout=timeout)

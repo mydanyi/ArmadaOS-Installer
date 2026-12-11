@@ -1,6 +1,6 @@
 // Adapted from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (EdlClient.cs / EdlEntry.cs serial helpers,
-// GPL-3.0-or-later). Shared, unchanged serial rules for the EDL bus identity.
+// GPL-3.0-or-later).
 
 using System;
 using System.Globalization;
@@ -68,8 +68,7 @@ public static class EdlSerial
 
     /// <summary>
     /// Extracts the serial from a description such as <c>QUSB_BULK_CID:045A_SN:C1D2E3F4</c>. Exactly one
-    /// <c>SN:</c> label must exist and its value must be exactly eight hex digits; a missing, duplicated,
-    /// short, long or non-hex value is unusable.
+    /// <c>SN:</c> label must exist and its value must be exactly eight hex digits.
     /// </summary>
     public static string ParseEndpointBusSerial(string? description)
     {

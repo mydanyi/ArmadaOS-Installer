@@ -9,15 +9,8 @@ using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
 
-/// <summary>
-/// Plan task 1: zero devices, double devices, re-enumeration of the same device, device swap,
-/// handshake and read failures, 512/4096-byte LUNs, error boundaries, fake ACKs and readback
-/// mismatches. Every assertion about device writes reads the simulated device's command log, and
-/// the read-only entry paths must not produce a single write command.
-/// </summary>
 public sealed class EdlSessionTests
 {
-    // ------------------------------------------------------------------ entry and identity
 
     [Fact]
     public async Task ManualEntry_with_zero_devices_times_out_without_commands()
@@ -110,7 +103,6 @@ public sealed class EdlSessionTests
             () => rig.Session.ProbeAsync(1, initialLoader: false));
     }
 
-    // ------------------------------------------------------------------ handshake and read failures
 
     [Fact]
     public async Task Initial_probe_with_hard_error_fails_and_leaves_session_unproven()
@@ -196,7 +188,6 @@ public sealed class EdlSessionTests
         var android = new AndroidEntryIdentity("2718281828", rig.Profile.Model);
 
         // The identity derives a bus serial from the SoC serial; the device must report it.
-        // Patch the device serial and endpoint to the derived value before entering.
         rig.Device.InEdlMode = true;
         string expected = EdlSerial.ExpectedBusSerial("2718281828");
         rig.Discovery.Present.Clear();
@@ -253,7 +244,6 @@ public sealed class EdlSessionTests
         Assert.Equal(0, rig.Runner.Invocations);
     }
 
-    // ------------------------------------------------------------------ geometry: 512 / 4096
 
     [Fact]
     public async Task Probe_reports_4096_and_512_byte_luns_as_evidence()
@@ -297,7 +287,6 @@ public sealed class EdlSessionTests
             null);
 
         using TestRig rig = TestRig.Create();
-        // Replace the toolchain/profile with the narrow profile.
         EdlToolchain toolchain = TestRig.StageToolchain(rig.TempRoot, narrow);
         using (toolchain)
         {
@@ -360,7 +349,6 @@ public sealed class EdlSessionTests
         }
     }
 
-    // ------------------------------------------------------------------ error boundaries
 
     [Fact]
     public async Task Read_beyond_the_lun_end_fails_before_any_command()
@@ -459,7 +447,6 @@ public sealed class EdlSessionTests
         Assert.False(rig.Session.HasInitialSaharaProof);
     }
 
-    // ------------------------------------------------------------------ write / verify happy paths
 
     [Fact]
     public async Task Write_and_verify_round_trip_updates_the_device()
@@ -520,7 +507,6 @@ public sealed class EdlSessionTests
         Assert.Equal(1, rig.Device.WriteCommandCount);
     }
 
-    // ------------------------------------------------------------------ erase and reset
 
     [Fact]
     public async Task Erase_clears_the_requested_range_and_is_logged()
@@ -552,7 +538,6 @@ public sealed class EdlSessionTests
         Assert.Null(rig.Session.GeometryOf(0));
     }
 
-    // ------------------------------------------------------------------ read-only guarantee
 
     [Fact]
     public async Task Read_only_flow_never_writes_the_device()

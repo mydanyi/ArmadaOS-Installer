@@ -1,13 +1,10 @@
-# Build outputs (Linux Docker cross-build and Windows local builds)
 bin/
 obj/
 out/
 
-# IDE
 .vs/
 *.user
 *.suo
 
-# Test artefacts
 TestResults/
 *.trx

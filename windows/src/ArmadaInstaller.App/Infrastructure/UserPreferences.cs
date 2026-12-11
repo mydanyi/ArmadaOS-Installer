@@ -4,10 +4,6 @@ using System.Text.Json;
 
 namespace ArmadaInstaller.App.Infrastructure;
 
-/// <summary>
-/// Tiny persisted preference set (theme and UI language), stored beside Freedom's convention
-/// at <c>%LOCALAPPDATA%\ArmadaInstaller\settings.json</c>.
-/// </summary>
 public sealed class UserPreferences
 {
     public string Theme { get; set; } = "dark";
@@ -50,7 +46,6 @@ public sealed class UserPreferences
         }
         catch (Exception)
         {
-            // Preferences are best-effort.
         }
     }
 }

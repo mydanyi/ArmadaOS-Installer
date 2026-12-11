@@ -72,13 +72,12 @@ public enum RootVolumeStrategy
     /// <summary>
     /// The root partition reaches the planned upper bound, but the copied Btrfs filesystem
     /// initially spans the source image size; the remaining capacity stays unallocated inside the
-    /// partition until a verified resizing step exists. This is the honest prototype default.
+    /// partition until the filesystem is resized.
     /// </summary>
     SourceSizePreserved,
 
     /// <summary>
-    /// An install-time Btrfs resize is executed and verified. Not implemented in this prototype;
-    /// the planner refuses to produce this plan until a verified resizer exists.
+    /// Requires an install-time Btrfs resize. The planner does not support this mode.
     /// </summary>
     InstallTimeResize,
 }
@@ -132,7 +131,6 @@ public sealed record InstallPlan(
     public InstallWriteItem UserdataZeroWrite { get; init; }
 }
 
-/// <summary>Per-item evidence of one executed install.</summary>
 public sealed record InstallExecutionItem(
     string Id,
     string Description,
@@ -154,10 +152,7 @@ public sealed record InstallExecutionResult(
 public delegate Guid GuidFactory();
 
 /// <summary>
-/// Plans the fresh internal install: assesses the layout, computes the capacity-slider range with
-/// the upstream rules, and freezes one executable plan from a verified image and a live snapshot.
-/// All payload artefacts are materialised and hashed under the work directory before the plan is
-/// returned, so the confirmation page shows finished evidence, not promises.
+/// All payloads are materialised and hashed in the work directory before confirmation.
 /// </summary>
 public static class InstallPlanner
 {
@@ -357,7 +352,7 @@ public static class InstallPlanner
         long rootSectors = endSector - bootEndSector;
         long totalSectors = target.Geometry.TotalSectors;
 
-        // ---- partition numbering: preferred slots after userdata, else the lowest free slots ----
+        // Prefer slots after userdata, then the lowest free slots.
         // A supported reinstall removes the old Armada tail, so its usual three numbers are free again.
         long oldUserdataEnd = userdata.StartSector + userdata.SectorCount;
         var used = target.Table.Partitions
@@ -443,7 +438,6 @@ public static class InstallPlanner
             target.Table.EntryCount,
             newTable);
 
-        // ---- materialise payloads ----------------------------------------------------------------
         string espSourceFile = Path.Combine(workDirectory, "esp-source.img");
         await UpstreamImage.ExtractRangeAsync(
             image.FilePath,

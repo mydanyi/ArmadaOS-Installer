@@ -125,7 +125,6 @@ public static class BackupPackage
             packagePath, packageBytes, packageSha256, sourceEvidence.Count);
     }
 
-    /// <summary>Extracts an app-produced package into a new, task-owned restore work directory.</summary>
     public static async Task<string> ExtractAsync(
         string packagePath,
         string destinationDirectory,

@@ -10,14 +10,9 @@ using System.Linq;
 namespace ArmadaInstaller.Core.Edl;
 
 /// <summary>
-/// Endpoint-only candidate read: enumerates the present endpoints once and returns the sole physical
-/// 9008 instance together with the 8-digit uppercase hex serial every interface of that instance
-/// agrees on.
-/// <para>
-/// This reports a candidate only. It proves that exactly one <c>VID_05C6/PID_9008</c> instance is
-/// present and that its interfaces agree on one addressable bus serial; it proves nothing about the
-/// hardware, the profile, a loaded loader or Firehose readiness.
-/// </para>
+/// Returns the sole physical <c>VID_05C6/PID_9008</c> instance if all interfaces agree on one
+/// usable bus serial (eight uppercase hex digits). This identifies an endpoint, not its hardware
+/// profile or Firehose state.
 /// </summary>
 public static class EdlEndpointReader
 {

@@ -7,10 +7,8 @@ using System.Threading.Tasks;
 namespace ArmadaInstaller.App.Infrastructure;
 
 /// <summary>
-/// Temporary work root for payloads, toolchain staging and restore scratch. Selection rules follow
-/// ArmadaOS-Freedom's InstallerWorkDirectory (GPL-3.0-or-later, pinned 8742b1b): fixed local drives
-/// with a whitelisted file system, at least 1 GiB free, a write probe, and most-free-space first.
-/// Once a session directory has been created the root is locked for the lifetime of the process.
+/// Work root selection follows ArmadaOS-Freedom's InstallerWorkDirectory (GPL-3.0-or-later,
+/// 8742b1b). The first session locks the root for the lifetime of the process.
 /// </summary>
 public sealed class WorkDirectoryManager
 {
@@ -99,7 +97,6 @@ public sealed class WorkDirectoryManager
         throw new IOException(Localization.T("Work.NoWritableDisk"));
     }
 
-    /// <summary>Creates a fresh session directory under the root and locks the root.</summary>
     public string NewSessionDirectory(string prefix)
     {
         if (!IsReady)

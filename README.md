@@ -22,25 +22,13 @@ Armada Installer helps you run Android and [Armada OS](https://github.com/armada
 2. **Plan the dual-boot layout before writing.** Select an official image and choose how much space to keep for Android. The wizard calculates the image's SHA-256 (which you can compare with the official value), checks the image layout against the device's storage information, and shows what it will write or erase. **The Windows installation repartitions internal storage and erases Android user data.** Writing starts only after confirmation. The installer reads each write back from the device and compares it with the expected result instead of relying on the flashing tool's success message. After installation, use OpenABL to choose Android or Armada OS.
 3. **Restore to the same handheld.** The wizard verifies the backup manifest and chunk hashes, then checks the connected device's identity and storage layout. It rejects backups from a different device. Restore overwrites the partitions listed in the confirmation summary and reads them back for verification.
 
-The Windows wizard supports English and Simplified Chinese, with light and dark themes. It builds as a self-contained, single-file EXE; users do not need to install the .NET runtime separately.
-
 ## Decky: add a TF card to the game library
 
 Use [Smart TF Card Allocator](https://github.com/ArmadaOS-Freedom/smart-tf-allocator) on Android to divide the space first. **A fresh allocation erases the whole card**, so back it up beforehand. Then select the card in Decky's **TF card game library** tab. The plugin formats only the Linux reserve as ext4 and leaves the Android partitions intact. A card that already holds an Armada library is remounted without reformatting. See the [plugin guide](https://github.com/mydanyi/Armada-Installer-Decky) for the full workflow and the separate erase rules for internal installation.
 
-## What has been verified?
-
-The Windows installer uses [per-device profiles](windows/profiles/) for device identity, storage layout and restore rules. A shared chipset does not make two models interchangeable.
-
-| Scope for Windows v0.1.19 | Recorded result |
-| --- | --- |
-| Automated regression tests | The [test report](windows/docs/TEST-REPORT.md) records **178/178 passing**, including offline checks with an official OS image and recovery files. |
-| Device profiles | The Armada/OpenABL catalog lists 29 model names. **22** have bundled 9008 profiles; that is profile coverage, not a count of tested handhelds. |
-| Physical hardware | On an **AYN Odin 3**, v0.1.13 completed a system backup, installation writes and independent read-back. The owner confirmed installation on the device. Same-device restore has automated coverage but no separate hardware acceptance record yet. |
-
 ## Source, license and support
 
-- The Decky plugin lives at the repository root: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`. The [Windows source](windows/) includes the .NET 10 / WPF app, core library, device profiles and tests. See the [build guide](windows/docs/README.md) for the single-file EXE and the [project overview](PROJECT_INTRODUCTION.zh-CN.md) (Chinese) for background.
+- The Decky plugin lives at the repository root: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`. The [Windows source](windows/) includes the .NET 10 / WPF app, core library, [device profiles](windows/profiles/) and tests. The [Windows guide](windows/docs/README.md#从源码构建) includes build commands for the single-file EXE.
 - Report installer problems in [this repository's Issues](https://github.com/mydanyi/ArmadaOS-Installer/issues). For the Decky panel or plugin ZIP, use the [plugin issue tracker](https://github.com/mydanyi/Armada-Installer-Decky/issues).
 - The source is licensed under [GPL-3.0-or-later](LICENSE). Bundled drivers, tools and loaders have [their own notices and provenance](windows/assets/licenses/).
 

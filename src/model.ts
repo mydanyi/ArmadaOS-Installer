@@ -20,7 +20,6 @@ export function sizeBounds(info: InspectionInfo): { min: number; max: number } {
   return { min, max };
 }
 
-// Slider start value: min(max(32, min), max).
 export function defaultSizeFor(info: InspectionInfo): number {
   const { min, max } = sizeBounds(info);
   return Math.min(Math.max(32, min), max);

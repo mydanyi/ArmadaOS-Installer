@@ -7,8 +7,7 @@
     <RootNamespace>ArmadaInstaller.App</RootNamespace>
     <AssemblyName>ArmadaInstaller</AssemblyName>
     <UseWPF>true</UseWPF>
-    <!-- Cross-build from Linux Docker: the Windows desktop targeting packs are downloaded
-         during restore, exactly like the Freedom installer build. -->
+    <!-- Restore Windows desktop targeting packs when building on Linux. -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('Assets\armada-installer.ico')">Assets\armada-installer.ico</ApplicationIcon>
@@ -16,8 +15,6 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Single-file, self-contained win-x64 publication (mirrors Freedom's App project):
-         one EXE that runs on a clean Windows x64 host without a .NET install. -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
@@ -37,9 +34,8 @@
                       LogicalName="ArmadaInstaller.App.Resources.Strings.en.json" />
   </ItemGroup>
 
-  <!-- Reviewed bundled assets (pins restated from ArmadaOS-Freedom @ 8742b1b2 build-inputs.json
-       and EdlDeviceProfiles; licences shipped under assets/licenses). Embedded so the single-file
-       EXE is self-sufficient: connection tools, driver packages and per-model loaders. -->
+  <!-- Asset pins: ArmadaOS-Freedom @ 8742b1b2, build-inputs.json and EdlDeviceProfiles.
+       Licences: assets/licenses. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\assets\tools\edl-ng.exe" LogicalName="assets/tools/edl-ng.exe" />
     <EmbeddedResource Include="..\..\assets\tools\libusb-1.0.dll" LogicalName="assets/tools/libusb-1.0.dll" />
@@ -58,8 +54,7 @@
     <EmbeddedResource Include="..\..\assets\drivers\android\oplus\androidwinusba64.cat" LogicalName="assets/drivers/android/oplus/androidwinusba64.cat" />
     <EmbeddedResource Include="..\..\assets\drivers\android\oplus\amd64\WdfCoInstaller01009.dll" LogicalName="assets/drivers/android/oplus/amd64/WdfCoInstaller01009.dll" />
     <EmbeddedResource Include="..\..\assets\drivers\android\oplus\amd64\WinUSBCoInstaller2.dll" LogicalName="assets/drivers/android/oplus/amd64/WinUSBCoInstaller2.dll" />
-    <!-- Armada handheld loaders only. Templates with a null HWID are bound to the live Sahara
-         identity before upload; they are not presented as pre-verified complete profiles. -->
+    <!-- Bind templates without an HWID to the live Sahara identity before uploading a loader. -->
     <EmbeddedResource Include="..\..\assets\loaders\odin3\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin3/xbl_s_devprg_ns.melf" />
     <EmbeddedResource Include="..\..\assets\loaders\odin2\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin2/xbl_s_devprg_ns.melf" />
     <EmbeddedResource Include="..\..\assets\loaders\odin2mini\xbl_s_devprg_ns.melf" LogicalName="assets/loaders/odin2mini/xbl_s_devprg_ns.melf" />
@@ -106,9 +101,7 @@
     <EmbeddedResource Include="..\..\profiles\recovery-sm8250-retroidpocket-flip2-9008.json" LogicalName="profiles/recovery-sm8250-retroidpocket-flip2-9008.json" />
   </ItemGroup>
 
-  <!-- Author avatar and sponsor QR composite embedded as WPF Resources byte-for-byte
-       (restated from ArmadaOS-Freedom @ 8742b1b2); loaded by pack URI, never regenerated
-       and never fetched from the network. -->
+  <!-- Avatar and sponsor QR image: ArmadaOS-Freedom @ 8742b1b2. -->
   <ItemGroup>
     <Resource Include="Assets\about-mydanyi.jpg" />
     <Resource Include="Assets\sponsor-zh.png" />

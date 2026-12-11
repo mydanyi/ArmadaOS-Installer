@@ -298,7 +298,6 @@ class FormatTests(WorkerTestCase):
         self.assertIn("nodiscard", mkfs[0])
         self.assertIn("ARMADA_TF_%s" % CID[-6:], mkfs[0])
         self.assertEqual(self.runner.ran("umount")[0][-1], str(self.mount_dir))
-        # The upstream helper mounted the reserve exactly once.
         self.assertEqual(self.runner.ran(tf_worker.AUTOMOUNT_HELPER)[0][1:],
                          ["add", os.path.basename(RESERVE)])
         self.assertEqual(self._status()["state"], "succeeded")
@@ -547,7 +546,6 @@ class SteamTests(WorkerTestCase):
         self.runner.steam_running = False
         self.runner.steam_rc = 1
         plan = self._mount_plan()
-        # Simulate a library that was already added to the VDF by a prior run.
         vdf = self.runner.vdf_path / "libraryfolders.vdf"
         vdf.parent.mkdir(parents=True, exist_ok=True)
         vdf.write_text('"libraryfolders"\n{\n  "0"\n  {\n    "path" "%s"\n  }\n}\n' %

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <!-- The installer needs raw device enumeration (SetupAPI) and process execution of the
-       staged EDL client; it runs as the current user and asks for elevation via the
-       normal Windows prompt when required. -->
+  <!-- Driver installation requests elevation separately. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">

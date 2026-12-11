@@ -1,10 +1,4 @@
-// Scoped CSS for the plugin panel. Everything is rooted at `.armada-installer-ui`
-// so the Decky QAM and other plugins are untouched. The rules keep the tab strip
-// and its content inside the narrow QAM width, and let long device paths or
-// backend details wrap instead of widening the panel. The root is a bounded
-// fixed panel below the Decky title: the version header keeps its natural
-// height and the tabs wrapper fills the rest, so Decky's own Tabs root gets a
-// definite height and its native vertical scroll handles overflowing content.
+// Decky's Tabs needs a bounded panel height for native vertical scrolling.
 export const installerStyles = `
   .armada-installer-ui {
     position: fixed;
