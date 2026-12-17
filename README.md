@@ -1,35 +1,111 @@
-# ArmadaOS Installer
+# ![ArmadaOS Installer](docs/readme/cover.svg)
 
-**English** | [简体中文](README.zh-CN.md)
+<p align="center">
+  <strong>Dual-boot Android and Armada OS.</strong><br>
+  Use a Windows PC and a USB cable, or boot an installer SD card and open Decky on your handheld.
+</p>
 
-Armada Installer helps you run Android and [Armada OS](https://github.com/armada-os/armada) on the same ARM64 Android handheld. Back up the original system, decide how much internal storage to keep for Android, then choose which system to boot with OpenABL. If you only want more space for games, you can use the Linux partition of a microSD (TF) card for your Steam library while keeping Android storage on the same card.
+<p align="center">
+  <a href="https://github.com/mydanyi/ArmadaOS-Installer/releases/latest"><img src="docs/readme/windows.svg" width="138" alt="Download the Windows x64 installer EXE"></a>&nbsp;
+  <a href="https://github.com/mydanyi/Armada-Installer-Decky/releases/latest"><img src="docs/readme/decky.svg" width="116" alt="Download the Decky plugin ZIP"></a>
+</p>
 
-## Which tool do I need?
+<p align="center">
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="https://github.com/armada-os/armada/releases/latest">OS image</a> ·
+  <a href="https://armadaos.dev/devices/supported-devices/">Devices</a> ·
+  <a href="windows/docs/README.md" title="Windows guide in Chinese">Guide</a>
+</p>
 
-| What you want to do | Where to start |
-| --- | --- |
-| Back up the handheld, install a dual-boot system, or restore a system backup to the original device from a PC | [Windows installation and recovery guide](windows/docs/README.md) (Chinese). The installer runs on x64 Windows 10 (build 19041 or later) or Windows 11 and connects to the handheld through Qualcomm 9008 mode. |
-| Install to internal storage from an Armada OS installer SD card, or add a TF card to the game library | [Armada Installer Decky](https://github.com/mydanyi/Armada-Installer-Decky). Use the Decky panel on the handheld; no Steam sign-in is required. |
+![Windows installer home screen with internal installation, 9008 global backup and 9008 global restore](docs/readme/home-en.png)
 
-**Downloads**
+<p align="center">Windows installer · v0.2.1 development build</p>
 
-- **Windows x64:** Download `ArmadaInstaller-<version>.exe` from the [latest release](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest). The release also provides a ZIP containing the same EXE and a `SHA256SUMS.txt` file for verification. No separate .NET installation is required.
-- **Decky plugin:** Get the [plugin ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest) from the Decky repository. For the OS image itself, see the [Armada OS project](https://github.com/armada-os/armada).
+## What to download
 
-## Windows: back up, install, restore
+Check your ARM64 Android handheld's model and display variant against the [Armada OS device list](https://armadaos.dev/devices/supported-devices/) and the installer release notes. Windows also needs a matching Qualcomm 9008 profile. If prompted, provide the manufacturer's recovery files for that exact model.
 
-1. **Back up the original system.** Backup reads from the handheld without writing to it. It saves the partition table and the system partitions needed for recovery. Compressed chunks, a manifest and SHA-256 checksums go into one ZIP, which is reopened and verified. The backup excludes the contents of `userdata`, `cache`, `metadata` and `rawdump`. **It cannot restore your photos, game saves or app data.** Back those up separately before installing.
-2. **Plan the dual-boot layout before writing.** Select an official image and choose how much space to keep for Android. The wizard calculates the image's SHA-256 (which you can compare with the official value), checks the image layout against the device's storage information, and shows what it will write or erase. **The Windows installation repartitions internal storage and erases Android user data.** Writing starts only after confirmation. The installer reads each write back from the device and compares it with the expected result instead of relying on the flashing tool's success message. After installation, use OpenABL to choose Android or Armada OS.
-3. **Restore to the same handheld.** The wizard verifies the backup manifest and chunk hashes, then checks the connected device's identity and storage layout. It rejects backups from a different device. Restore overwrites the partitions listed in the confirmation summary and reads them back for verification.
+- **Install, back up or restore from a PC:** Get the [Windows EXE](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest) or extract the same EXE from the ZIP. It runs on x64 Windows 10 (build 19041 or later) and Windows 11 without a separate .NET install. Verify the download against `SHA256SUMS.txt` before running it.
+- **Install on the handheld or add a game library:** Get `armada-installer-<version>.zip` from the [Decky releases](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest), not the `Source code` archive.
+- **Installing the OS?** Download the [official image](https://github.com/armada-os/armada/releases/latest) separately. The Windows wizard reads `armada-YYYYMMDD.img.gz` directly. Leave it compressed.
 
-## Decky: add a TF card to the game library
+**Odin 3 and Odin 3 Portal share a hardware ID but need different loaders.** Start detection from Android using v0.2.1 or later with explicit support for your model in the release notes. If that build isn't available yet, wait for it. Don't substitute the regular Odin 3 profile for the Portal.
 
-Use [Smart TF Card Allocator](https://github.com/ArmadaOS-Freedom/smart-tf-allocator) on Android to divide the space first. **A fresh allocation erases the whole card**, so back it up beforehand. Then select the card in Decky's **TF card game library** tab. The plugin formats only the Linux reserve as ext4 and leaves the Android partitions intact. A card that already holds an Armada library is remounted without reformatting. See the [plugin guide](https://github.com/mydanyi/Armada-Installer-Decky) for the full workflow and the separate erase rules for internal installation.
+## Windows · Set up dual boot
 
-## Source, license and support
+> [!WARNING]
+> **Installation repartitions internal storage and erases Android user data.** The slider reserves space, not files. Save photos, game saves and app data separately. The 9008 system backup does not include them.
 
-- The Decky plugin lives at the repository root: `npm ci`, `npm test`, `npm run typecheck`, `npm run build`. The [Windows source](windows/) includes the .NET 10 / WPF app, core library, [device profiles](windows/profiles/) and tests. The [Windows guide](windows/docs/README.md#从源码构建) includes build commands for the single-file EXE.
-- Report installer problems in [this repository's Issues](https://github.com/mydanyi/ArmadaOS-Installer/issues). For the Decky panel or plugin ZIP, use the [plugin issue tracker](https://github.com/mydanyi/Armada-Installer-Decky/issues).
-- The source is licensed under [GPL-3.0-or-later](LICENSE). Bundled drivers, tools and loaders have [their own notices and provenance](windows/assets/licenses/).
+### 1. Back up this handheld
 
-Thanks to **深圳市退格科技有限公司** for supporting Armada OS plugin development, testing and maintenance. [Afdian](https://afdian.com/a/meetmiku) · QQ fan group: 487945399 · QQ chat group: 477426414
+Check the drivers and temporary folder. Connect the handheld with a USB data cable, enable USB debugging in Android and authorize the PC. Select **9008 global backup**. The wizard switches the device to Qualcomm 9008 mode. Check the model and the destination folder on your PC.
+
+<details>
+<summary>Show the USB connection guide (Chinese UI)</summary>
+
+![Built-in connection guide: plug the handheld into the PC, tap Build number seven times and enable USB debugging in Developer options](docs/readme/connect.png)
+
+</details>
+
+![Backup confirmation in Chinese showing an AYN Odin 3 Portal and the partitions covered. The serial number and folder are hidden.](docs/readme/backup.png)
+
+Backup only reads from the handheld. The installer saves the original partition table and supported system partitions, verifies each chunk, then reopens and checks the ZIP. **Keep the ZIP intact. It can only restore the original handheld.**
+
+### 2. Choose how much space Android keeps
+
+Select **Install to internal storage**, open the OS image and compare its SHA-256 with the official release. Moving the slider right gives Android more space. Armada OS gets the rest.
+
+![Storage slider in Chinese: 128 GiB for Android and about 324 GiB for Armada OS on this handheld](docs/readme/storage.png)
+
+Here **Android gets 128 GiB** and **Armada OS gets about 324 GiB**. The boot partitions and OS take up some of that space, so less is available for games.
+
+### 3. Review the plan and write
+
+Check the model, target partitions and data to be erased before confirming. The installer reads each write back from the device and compares it with the plan. After reboot, check that Armada OS starts and reports the expected storage capacity. To switch systems, power off and hold Volume Down while powering on to open OpenABL.
+
+[Installation and boot guide (中文)](windows/docs/README.md#安装双系统) · [Only seeing about 30 GB? (中文)](windows/docs/README.md#为什么分区够大系统却只显示约-30-gb)
+
+<details>
+<summary><strong>Need to restore?</strong> What 9008 global restore checks and overwrites</summary>
+
+Select **9008 global restore** and open this handheld's backup ZIP. The wizard checks the manifest, chunk hashes, device identity and storage layout. It rejects backups from another device. After confirmation, it overwrites the partitions in the summary and reads them back for verification. The device profile determines whether Android is initialized.
+
+System backups exclude the contents of `userdata`, `cache`, `metadata` and `rawdump`. See [restore instructions (中文)](windows/docs/README.md#恢复到原机).
+
+</details>
+
+## Decky · Work directly on the handheld
+
+Boot from an Armada OS installer SD card and open **Armada Installer** in the Decky panel. You don't need to sign in to Steam.
+
+- **Internal installation:** Detect the disk first. A fresh layout erases Android user data. Reusing an existing layout overwrites the Armada partitions listed in the plan. Review the [plugin guide](https://github.com/mydanyi/Armada-Installer-Decky) before confirming.
+- **TF card game library:** Start with [Smart TF Card Allocator](https://github.com/ArmadaOS-Freedom/smart-tf-allocator) on Android. **A fresh allocation erases the entire microSD card. Back it up first.** Then select the card in Decky. The plugin formats only the Linux reserve as ext4, leaving the Android partitions intact. An existing Armada library is remounted without formatting.
+
+## Support and development
+
+[Windows installer issues](https://github.com/mydanyi/ArmadaOS-Installer/issues) · [Decky plugin issues](https://github.com/mydanyi/Armada-Installer-Decky/issues)
+
+Include the exact model, tool version, image date and step that failed. Redact serial numbers and personal paths from screenshots and logs. **Never upload your device backup.**
+
+<details>
+<summary>Source, builds and tests</summary>
+
+- [Windows](windows/) contains the .NET 10 / WPF app, core library, [device profiles](windows/profiles/) and tests. See the [build guide (中文)](windows/docs/README.md#从源码构建) for the single-file EXE.
+- The Decky plugin lives at the repository root. Run:
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run build
+```
+
+</details>
+
+Source code: [GPL-3.0-or-later](LICENSE). Bundled drivers, tools and loaders have [their own notices and provenance](windows/assets/licenses/).
+
+---
+
+Thanks to **深圳市退格科技有限公司** for supporting Armada OS plugin development, testing and maintenance.
+
+[Afdian](https://afdian.com/a/meetmiku) · QQ fan group: 487945399 · QQ chat group: 477426414

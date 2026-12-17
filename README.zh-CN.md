@@ -1,35 +1,111 @@
-# ArmadaOS Installer
+# ![ArmadaOS Installer](docs/readme/cover.svg)
 
-[English](README.md) | **简体中文**
+<p align="center">
+  <strong>掌机双系统：Android + Armada OS</strong><br>
+  用 Windows 电脑通过 USB 安装，或从 SD 卡启动后在掌机上用 Decky 安装。
+</p>
 
-Armada Installer 是面向 ARM64 安卓掌机的图形化工具。你可以在安装前备份原机系统，为 Android 和 [Armada OS](https://github.com/armada-os/armada) 分配内部存储空间，再通过 OpenABL 选择启动哪个系统。如果只想扩展游戏存储，也可以把 TF 卡的 Linux 分区接入 Steam 游戏库，和卡上的 Android 存储共存。
+<p align="center">
+  <a href="https://github.com/mydanyi/ArmadaOS-Installer/releases/latest"><img src="docs/readme/windows.svg" width="138" alt="下载 Windows x64 安装器 EXE"></a>&nbsp;
+  <a href="https://github.com/mydanyi/Armada-Installer-Decky/releases/latest"><img src="docs/readme/decky.svg" width="116" alt="下载 Decky 插件 ZIP"></a>
+</p>
 
-## 我该用哪个工具？
+<p align="center">
+  <a href="README.md">English</a> ·
+  <a href="https://github.com/armada-os/armada/releases/latest">系统镜像</a> ·
+  <a href="https://armadaos.dev/devices/supported-devices/">支持机型</a> ·
+  <a href="windows/docs/README.md">指南</a>
+</p>
 
-| 你想做什么 | 使用哪个工具 |
-| --- | --- |
-| 在电脑上备份掌机、安装双系统，或把系统备份恢复到原机 | [Windows 安装器使用与恢复指南](windows/docs/README.md)。适用于 Windows 10（内部版本 19041 起）或 Windows 11 x64，通过高通 9008 连接掌机。 |
-| 已从 Armada OS 安装 SD 卡启动，想把系统装到内部存储，或把 TF 卡接入游戏库 | [Armada Installer Decky](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。直接在掌机的 Decky 面板操作，无需登录 Steam。 |
+![Windows 安装助手首页：安装到内部存储、9008 全局备份和 9008 全局恢复](docs/readme/home-zh.png)
 
-**下载**
+<p align="center">Windows 安装助手 · v0.2.1 开发版截图</p>
 
-- **Windows x64：** 从[最新发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest)下载 `ArmadaInstaller-版本号.exe`，无需另装 .NET。发布页另提供含同一 EXE 的 ZIP，以及用于核验下载文件的 `SHA256SUMS.txt`。
-- **Decky 插件：** 请到独立插件仓库下载 [Decky 插件 ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest)。系统镜像不在安装器包内，请从 [Armada OS 主项目](https://github.com/armada-os/armada) 获取。
+## 下载前先看机型
 
-## Windows：从备份到恢复
+本工具面向 ARM64 安卓掌机。先在 [Armada OS 支持列表](https://armadaos.dev/devices/supported-devices/)里核对具体型号和屏幕版本，再查看安装器的发布说明。Windows 安装还需要匹配的 9008 机型档案。若向导要求恢复资料，请提供该机型的官方恢复包。
 
-1. **先备份原机系统。** 备份只读取设备，保存分区表和恢复所需的系统分区。压缩分块、清单和 SHA-256 校验值封装为一个 ZIP，封装后还会重新读取核验。备份不包含 `userdata`、`cache`、`metadata` 或 `rawdump` 分区的内容，**不能用来找回照片、存档和应用数据**；请在安装前另行备份这些文件。
-2. **规划双系统空间，再确认写入。** 选择官方镜像和要为 Android 保留的容量。向导会计算镜像 SHA-256（可与官方值比对），检查镜像布局和实际设备的分区表，并列出哪些分区会写入、哪些数据会清除。**Windows 安装会重新分区并清除 Android 用户数据。** 确认后才开始写入；每项写入都要从设备独立读回比对，而不是只看刷写工具是否报告成功。安装后可通过 OpenABL 选择 Android 或 Armada OS。
-3. **需要时恢复到同一台掌机。** 选择备份包后，向导先检查清单与分块哈希，再核对设备身份和存储布局，不接受其他设备的备份。恢复会覆盖确认摘要中列出的分区，写入后也会读回校验。
+- **在电脑上安装、备份或恢复**：下载 [Windows 安装器](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest)的 EXE，或从同页 ZIP 解压出相同的程序。支持 Windows 10（19041 起）和 Windows 11 的 x64 版本，无需另装 .NET。运行前请用 `SHA256SUMS.txt` 核验文件。
+- **掌机安装或扩展游戏库**：下载 [Decky 插件](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest)的 `armada-installer-版本号.zip`，不要选 `Source code`。
+- **系统镜像**：安装包里没有系统，请单独下载[官方镜像](https://github.com/armada-os/armada/releases/latest)。在 Windows 向导中直接选择 `armada-YYYYMMDD.img.gz`，不用解压。
 
-## Decky：把 TF 卡接入游戏库
+**Odin 3 和 Odin 3 Portal 共用硬件 ID，加载器却不同。** 请使用发布说明明确支持对应机型的 v0.2.1 或更新版本，从 Android 自动识别。若尚未发布，请等新版，不要用普通版档案代替 Portal。
 
-先用 Android 端的[智能 TF 卡分配器](https://github.com/ArmadaOS-Freedom/smart-tf-allocator)划分空间。**首次重新分配会清空整张卡**，请先备份。随后在 Decky 的 **TF 卡游戏库** 中选中该卡：插件只把 Linux 保留分区格式化为 ext4，保留 Android 分区；已有 Armada 游戏库的卡只会重新挂载，不会再次格式化。完整操作和内部存储安装的清除范围见[插件指南](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。
+## Windows · 安装双系统
 
-## 源码、许可与反馈
+> [!WARNING]
+> **安装会重新分区，清除 Android 用户数据。** 滑块保留的是空间，不是原来的文件。请先另存照片、游戏存档和应用数据，9008 系统备份不包含这些内容。
 
-- 仓库根目录是 Decky 插件，可运行 `npm ci`、`npm test`、`npm run typecheck` 和 `npm run build`。[Windows 源码](windows/)包含 .NET 10 / WPF 应用、核心库、[机型档案](windows/profiles/)和测试；[构建指南](windows/docs/README.md#从源码构建)说明如何生成单文件 EXE。
-- 安装器问题请在[本仓库 Issues](https://github.com/mydanyi/ArmadaOS-Installer/issues)反馈；Decky 面板或插件 ZIP 问题请到[插件 Issues](https://github.com/mydanyi/Armada-Installer-Decky/issues)。
-- 项目源码采用 [GPL-3.0-or-later](LICENSE)。随包驱动、工具和加载器保留[各自的许可与来源说明](windows/assets/licenses/)。
+### 1. 先备份这台掌机
 
-感谢 **深圳市退格科技有限公司** 对 Armada OS 插件开发、测试和维护的支持。[爱发电](https://afdian.com/a/meetmiku) · QQ 粉丝群：487945399 · QQ 交流二群：477426414
+检查驱动和临时文件位置。用 USB 数据线连接掌机，在 Android 上开启并允许 USB 调试。选择 **9008 全局备份**，让向导进入高通 9008 模式，核对机型和电脑上的保存目录。
+
+<details>
+<summary>查看向导里的 USB 连接图示</summary>
+
+![安装器内置图示：连接掌机和电脑，连续点七次版本号，再到开发者选项中开启 USB 调试](docs/readme/connect.png)
+
+</details>
+
+![备份确认页：核对 AYN Odin 3 Portal、备份范围和保存目录。设备序列号和路径已遮挡](docs/readme/backup.png)
+
+备份只读取掌机。安装器把原始分区表和支持的系统分区打包成一个 ZIP，逐块校验后还会重新打开 ZIP 复核。**请保留完整备份包，只能用它恢复原机。**
+
+### 2. 给 Android 留多少空间？
+
+选择 **安装到内部存储**，载入镜像并与官方发布页核对 SHA-256。滑块往右拖，Android 分到的空间就越多，其余可分配空间归 Armada OS。
+
+![分配空间滑块：这台掌机为 Android 保留 128 GiB，Armada OS 约分到 324 GiB](docs/readme/storage.png)
+
+图中 **Android 占 128 GiB**，**Armada OS 约占 324 GiB**。后者包括启动分区和系统本身，实际能装游戏的空间会少一些。
+
+### 3. 核对计划，再开始写入
+
+确认机型、分区和清除范围后再开始。安装器会逐项从掌机读回数据并比对。重启后请在掌机上确认 Armada OS 能启动、存储容量符合预期。要切换系统，关机后按住音量减键开机，进入 OpenABL 菜单。
+
+[安装与启动步骤](windows/docs/README.md#安装双系统) · [容量只显示约 30 GB？](windows/docs/README.md#为什么分区够大系统却只显示约-30-gb)
+
+<details>
+<summary><strong>需要恢复原机？</strong> 查看 9008 全局恢复的检查与覆盖范围</summary>
+
+选择 **9008 全局恢复**，打开原机的备份 ZIP。向导会核对清单、分块哈希、设备身份和存储布局，拒绝其他掌机的备份。确认后会覆盖摘要列出的分区并读回校验。是否初始化 Android 取决于机型档案。
+
+系统备份不含 `userdata`、`cache`、`metadata` 和 `rawdump` 分区的内容。详见[恢复到原机](windows/docs/README.md#恢复到原机)。
+
+</details>
+
+## Decky · 在掌机上操作
+
+从 Armada OS 安装 SD 卡启动，打开 Decky 面板里的 **Armada Installer**，无需登录 Steam。
+
+- **系统安装**：先检测磁盘。全新布局会清除 Android 用户数据；已有布局会覆盖方案列出的 Armada 分区。动手前请看[插件指南中的清除范围](https://github.com/mydanyi/Armada-Installer-Decky/blob/main/README.zh-CN.md)。
+- **TF 卡游戏库**：在 Android 上用[智能 TF 卡分配器](https://github.com/ArmadaOS-Freedom/smart-tf-allocator)划分空间。**首次重新分配会清空整张卡，请先备份。** 随后在 Decky 中选卡，只将 Linux 保留分区格式化为 ext4，保留 Android 分区。已有 Armada 游戏库的卡只会重新挂载。
+
+## 反馈与开发
+
+[反馈 Windows 安装器问题](https://github.com/mydanyi/ArmadaOS-Installer/issues) · [反馈 Decky 插件问题](https://github.com/mydanyi/Armada-Installer-Decky/issues)
+
+请附上掌机完整型号、工具版本、镜像日期和出错步骤。公开截图或日志前，请遮住序列号和个人路径，**不要上传原机备份**。
+
+<details>
+<summary>源码目录、构建与测试</summary>
+
+- [Windows](windows/) 使用 .NET 10 和 WPF，包含核心库、[机型档案](windows/profiles/)和测试。单文件 EXE 的生成方式见[构建指南](windows/docs/README.md#从源码构建)。
+- Decky 插件位于仓库根目录。依次执行：
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run build
+```
+
+</details>
+
+项目源码采用 [GPL-3.0-or-later](LICENSE)。随包驱动、工具和加载器保留[各自的许可与来源说明](windows/assets/licenses/)。
+
+---
+
+感谢 **深圳市退格科技有限公司** 对 Armada OS 插件开发、测试和维护的支持。
+
+[爱发电](https://afdian.com/a/meetmiku) · QQ 粉丝群：487945399 · QQ 交流二群：477426414
