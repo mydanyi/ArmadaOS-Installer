@@ -65,6 +65,14 @@ public static class CoreLocalization
         }
     }
 
+    /// <summary>Use the same binary units in both languages without truncating small writes to zero.</summary>
+    public static string FormatByteCount(long bytes) => bytes switch
+    {
+        < 1024 => FormattableString.Invariant($"{bytes} B"),
+        < 1024 * 1024 => FormattableString.Invariant($"{bytes / 1024m:0.##} KiB"),
+        _ => FormattableString.Invariant($"{bytes / (1024m * 1024):0.##} MiB"),
+    };
+
     private static string ResolveFormat(string key)
     {
         IReadOnlyDictionary<string, string> active = IsEnglish

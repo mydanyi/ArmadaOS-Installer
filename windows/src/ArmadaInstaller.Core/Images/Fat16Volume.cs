@@ -169,7 +169,12 @@ public sealed class Fat16Volume
     /// into the new image (directory structure included, empty directories preserved). Throws
     /// <see cref="IOException"/> when the source tree does not fit into the new size.
     /// </summary>
-    public static byte[] CopyPreservingVolumeId(Fat16Volume source, long newTotalBytes, int newBytesPerSector)
+    public static byte[] CopyPreservingVolumeId(Fat16Volume source, long newTotalBytes, int newBytesPerSector) =>
+        CopyPreservingVolumeId(source, newTotalBytes, newBytesPerSector, null);
+
+    internal static byte[] CopyPreservingVolumeId(
+        Fat16Volume source, long newTotalBytes, int newBytesPerSector,
+        IReadOnlyDictionary<string, byte[]>? replacements)
     {
         if (source is null)
         {
@@ -178,12 +183,13 @@ public sealed class Fat16Volume
 
         byte[] target = Fat16Format.Format(
             newTotalBytes, newBytesPerSector, source.ClusterBytes, source.VolumeLabel, source.VolumeId);
-        CopyEntryTree(source, target, source.ListRoot(), parentPath: string.Empty);
+        CopyEntryTree(source, target, source.ListRoot(), string.Empty, replacements);
         return target;
     }
 
     private static void CopyEntryTree(
-        Fat16Volume source, byte[] target, IReadOnlyList<Fat16Entry> entries, string parentPath)
+        Fat16Volume source, byte[] target, IReadOnlyList<Fat16Entry> entries, string parentPath,
+        IReadOnlyDictionary<string, byte[]>? replacements)
     {
         foreach (Fat16Entry entry in entries)
         {
@@ -192,11 +198,13 @@ public sealed class Fat16Volume
             if (entry.IsDirectory)
             {
                 Fat16Format.CreateDirectory(target, path);
-                CopyEntryTree(source, target, entry.Children, path);
+                CopyEntryTree(source, target, entry.Children, path, replacements);
             }
             else
             {
-                Fat16Format.WriteFile(target, path, source.ReadFile(path));
+                byte[] bytes = replacements is not null && replacements.TryGetValue(path, out byte[]? replacement)
+                    ? replacement : source.ReadFile(path);
+                Fat16Format.WriteFile(target, path, bytes);
             }
         }
     }

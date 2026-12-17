@@ -211,6 +211,10 @@ public sealed class FixtureImage
         Fat16Format.WriteFile(image, "KERNEL", DeviceLayoutFactory.Marker(0x21));
         Fat16Format.WriteFile(image, "DTBS/qcom/test.dtb", DeviceLayoutFactory.Marker(0x22));
         Fat16Format.WriteFile(image, "LOADER/grubaa64.efi", DeviceLayoutFactory.Marker(0x23));
+        Fat16Format.WriteFile(image, "LOADER/loader.conf", "default armada-*\n"u8.ToArray());
+        Fat16Format.WriteFile(image, "LOADER/entries/armada-ostree-1.conf", Encoding.UTF8.GetBytes(
+            $"title Armada\noptions root=UUID={Guid.ParseExact(RootUuidHex, "N"):D} rw ostree=/ostree/boot.1/default/test/0\n" +
+            "linux /ostree/kernel\ninitrd /ostree/initrd\n"));
         Fat16Format.WriteFile(image, "OPENABL/flashinfo.txt", DeviceLayoutFactory.Marker(0x24));
         if (includeOdin3OpenAbl)
         {
@@ -221,6 +225,9 @@ public sealed class FixtureImage
             byte[] sidecar = File.ReadAllBytes(Path.Combine(
                 AppContext.BaseDirectory, "Fixtures", "abl_signed-SM8750.elf.sha256"));
             Fat16Format.WriteFile(image, "DTBS/qcom/cq8725s-ayn-odin3.dtb", dtb);
+            byte[] portal = SyntheticFdt.Root("AYN Odin 3 Portal").BeginNode("panel@0")
+                .Property("rotation", 270U).EndNode().EndNode().Build();
+            Fat16Format.WriteFile(image, "DTBS/qcom/cq8725s-ayn-odin3portal.dtb", portal);
             Fat16Format.WriteFile(image, "OPENABL/SM8750/abl_signed-SM8750.elf", abl);
             Fat16Format.WriteFile(
                 image,
@@ -247,16 +254,17 @@ public sealed class FixtureImage
         return boot;
     }
 
+    internal const string RootUuidHex = "1032547698BADCFE8123456789ABCDEF";
+
     public static byte[] BuildRoot(long totalBytes)
     {
         byte[] root = new byte[totalBytes];
         // Btrfs primary superblock at byte 65536: fsid at +32, magic at +64, total_bytes at +112.
         int sb = 65536;
         Encoding.ASCII.GetBytes("_BHRfS_M").CopyTo(root, sb + 64);
-        byte[] fsid = new byte[16];
-        new Random(0xB7F5).NextBytes(fsid);
-        fsid.CopyTo(root, sb + 32);
-        BitConverter.GetBytes((long)totalBytes).CopyTo(root, sb + 112);
+        Convert.FromHexString(RootUuidHex).CopyTo(root, sb + 32);
+        BitConverter.GetBytes(totalBytes).CopyTo(root, sb + 112);
+        BitConverter.GetBytes(1L).CopyTo(root, sb + 136); // num_devices
         new Random(0x88).NextBytes(root.AsSpan(sb + 4096, 64 * 1024));
         return root;
     }

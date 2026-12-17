@@ -66,22 +66,6 @@ public sealed record SliderReading(
     long RootSourceImageBytes,
     long RootReserveBytes);
 
-/// <summary>How the planned root volume relates to the source image's Btrfs size.</summary>
-public enum RootVolumeStrategy
-{
-    /// <summary>
-    /// The root partition reaches the planned upper bound, but the copied Btrfs filesystem
-    /// initially spans the source image size; the remaining capacity stays unallocated inside the
-    /// partition until the filesystem is resized.
-    /// </summary>
-    SourceSizePreserved,
-
-    /// <summary>
-    /// Requires an install-time Btrfs resize. The planner does not support this mode.
-    /// </summary>
-    InstallTimeResize,
-}
-
 /// <summary>One payload the executor writes and independently verifies.</summary>
 public sealed record InstallWriteItem(
     string Id,
@@ -104,7 +88,7 @@ public sealed record InstallPlan(
     CapacityRange Range,
     int AndroidGiB,
     SliderReading Reading,
-    RootVolumeStrategy RootStrategy,
+    IReadOnlyList<string> RootGrowthEntries,
     Guid DiskGuid,
     long FirstUsableSector,
     long LastUsableSector,
@@ -118,7 +102,7 @@ public sealed record InstallPlan(
     string WorkDirectory,
     string ConfirmationSummary)
 {
-    /// <summary>OpenABL ABL A/B and misc-tail settings writes, empty only for synthetic legacy plan tests.</summary>
+    /// <summary>Signed ABL slots and changed UEFI variable banks, empty only for synthetic legacy plan tests.</summary>
     public IReadOnlyList<InstallWriteItem> OpenAblWrites { get; init; } = Array.Empty<InstallWriteItem>();
 
     /// <summary>Model, language, rotation and original/target hashes frozen for the OpenABL writes.</summary>
@@ -129,6 +113,14 @@ public sealed record InstallPlan(
     /// verified, mirroring the upstream dd step that follows the sfdisk write.
     /// </summary>
     public InstallWriteItem UserdataZeroWrite { get; init; }
+
+    /// <summary>Each write has its own retained readback, even when two slots share one source.</summary>
+    public IEnumerable<InstallWriteItem> EnumerateWrites() => OpenAblWrites.Concat(PayloadWrites)
+        .Append(GptPrimaryWrite).Append(GptBackupWrite).Append(UserdataZeroWrite);
+
+    /// <summary>Retained write readbacks plus the full UEFI store before and after programming.</summary>
+    public long ReadbackBytes => checked(EnumerateWrites().Sum(item => item.LengthBytes) +
+        (OpenAblPreparation is { } p ? 2L * p.SettingsSectorCount * Snapshot.Lun(p.SettingsLun).Geometry.SectorSize : 0));
 }
 
 public sealed record InstallExecutionItem(
@@ -156,6 +148,18 @@ public delegate Guid GuidFactory();
 /// </summary>
 public static class InstallPlanner
 {
+    /// <summary>
+    /// Budget the source ESP, staged payloads and their independent readbacks. The work directory's
+    /// reserve covers the smaller OpenABL, GPT and evidence files until the exact plan is available.
+    /// </summary>
+    public static long EstimateWorkBytes(UpstreamImageInfo image, int sectorSize)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sectorSize);
+        long rootBytes = AlignUp(image.Root.LengthBytes, sectorSize);
+        return checked(image.Esp.LengthBytes + 2 * (InstallConstants.EspBytes +
+            image.Boot.LengthBytes + rootBytes + InstallConstants.UserdataZeroBytes));
+    }
+
     /// <summary>
     /// Assesses the userdata tail of one snapshot exactly like the upstream detector: the tail is
     /// purely positional (every partition starting at or after userdata's end), occupancy refuses
@@ -303,7 +307,6 @@ public static class InstallPlanner
         UpstreamImageInfo image,
         int androidGiB,
         string workDirectory,
-        RootVolumeStrategy rootStrategy = RootVolumeStrategy.SourceSizePreserved,
         GuidFactory? guidFactory = null,
         CancellationToken cancellationToken = default,
         EdlSession? openAblSession = null,
@@ -319,12 +322,12 @@ public static class InstallPlanner
                 range.RefusalReason ?? CoreLocalization.T("Install.LayoutNotInstallable"));
         }
 
-        if (rootStrategy == RootVolumeStrategy.InstallTimeResize)
-        {
-            throw new InvalidOperationException(CoreLocalization.T("Install.RootResizeUnsupported"));
-        }
-
         SliderReading reading = ReadSlider(range, snapshot, image, androidGiB);
+        if (image.RootFsTotalBytes <= 0 || image.RootFsTotalBytes > image.Root.LengthBytes ||
+            AlignUp(image.Root.LengthBytes, range.SectorSize) > reading.RootPartitionBytes)
+        {
+            throw new InvalidDataException(CoreLocalization.T("Install.InvalidRootVolume"));
+        }
 
         if (!Directory.Exists(workDirectory))
         {
@@ -349,7 +352,6 @@ public static class InstallPlanner
         long endSector = AlignDown(
             AllocationEndSector(snapshot, range.State) * (long)sectorSize,
             InstallConstants.Mebibyte) / sectorSize;
-        long rootSectors = endSector - bootEndSector;
         long totalSectors = target.Geometry.TotalSectors;
 
         // Prefer slots after userdata, then the lowest free slots.
@@ -449,6 +451,7 @@ public static class InstallPlanner
 
         byte[] espSourceBytes = await File.ReadAllBytesAsync(espSourceFile, cancellationToken).ConfigureAwait(false);
         byte[] espTargetBytes;
+        IReadOnlyList<string> rootGrowthEntries;
         OpenAblInstallPreparation? openAblPreparation = null;
         try
         {
@@ -478,8 +481,8 @@ public static class InstallPlanner
                     cancellationToken).ConfigureAwait(false);
             }
 
-            espTargetBytes = Fat16Volume.CopyPreservingVolumeId(
-                espSourceVolume, InstallConstants.EspBytes, sectorSize);
+            espTargetBytes = RootGrowth.RebuildEsp(
+                espSourceVolume, image.Root.FsUuidHex, InstallConstants.EspBytes, sectorSize, out rootGrowthEntries);
         }
         finally
         {
@@ -596,9 +599,9 @@ public static class InstallPlanner
             range.CurrentAndroidGiB,
             androidGiB,
             reinstallWarning,
-            (endSector - startSector) * (long)sectorSize / InstallConstants.Gibibyte,
-            rootSectors * (long)sectorSize / InstallConstants.Gibibyte,
-            image.Root.LengthBytes / InstallConstants.Gibibyte);
+            reading.LinuxTotalBytes / (double)InstallConstants.Gibibyte,
+            reading.RootPartitionBytes / (double)InstallConstants.Gibibyte,
+            image.RootFsTotalBytes / (double)InstallConstants.Gibibyte);
         if (openAblPreparation is not null)
         {
             string languageName = CoreLocalization.T(openAblPreparation.Language == UefiVarStore.ChineseLanguage
@@ -620,7 +623,7 @@ public static class InstallPlanner
             range,
             androidGiB,
             reading,
-            rootStrategy,
+            rootGrowthEntries,
             diskGuid,
             target.Table.FirstUsableSector,
             target.Table.LastUsableSector,
@@ -733,7 +736,7 @@ public static class InstallPlanner
     internal static long AlignUp(long value, long alignment)
     {
         long remainder = value % alignment;
-        return remainder == 0 ? value : value + (alignment - remainder);
+        return remainder == 0 ? value : checked(value + (alignment - remainder));
     }
 
     internal static long AlignDown(long value, long alignment) => value - (value % alignment);

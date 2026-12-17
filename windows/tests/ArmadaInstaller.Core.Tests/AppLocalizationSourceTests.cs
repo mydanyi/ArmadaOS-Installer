@@ -139,6 +139,29 @@ public sealed class AppLocalizationSourceTests
         Assert.DoesNotContain("new Progress<string>(message => Log(message))", flows, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(512, "512 B")]
+    [InlineData(1024, "1 KiB")]
+    [InlineData(4096, "4 KiB")]
+    [InlineData(12288, "12 KiB")]
+    [InlineData(532480, "520 KiB")]
+    [InlineData(1048576, "1 MiB")]
+    [InlineData(1572864, "1.5 MiB")]
+    [InlineData(28841066496L, "27504.98 MiB")]
+    public void Install_writes_and_backup_chunks_show_one_size_with_units_in_both_languages(long bytes, string expected)
+    {
+        string size = CoreLocalization.FormatByteCount(bytes);
+        Assert.Equal(expected, size);
+        foreach (string language in new[] { "zh-CN", "en" })
+        {
+            var catalog = ReadCatalog(language);
+            string write = string.Format(catalog["Install.WriteEntry"], "settings", 0, 123, size);
+            string backup = string.Format(catalog["Backup.ChunkCapturedLog"], "settings", 0, size);
+            Assert.Contains(language == "en" ? $"({expected})" : $"（{expected}）", write);
+            Assert.Contains(language == "en" ? $"({expected};" : $"（{expected}，", backup);
+        }
+    }
+
     [Fact]
     public void About_and_restore_copy_match_the_license_and_actual_data_behavior()
     {

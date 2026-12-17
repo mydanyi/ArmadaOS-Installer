@@ -13,7 +13,7 @@ Armada Installer helps you run Android and [Armada OS](https://github.com/armada
 
 **Downloads**
 
-- **Windows x64:** [Download Armada Installer v0.1.19 (.exe)](https://github.com/mydanyi/ArmadaOS-Installer/releases/download/v0.1.19/ArmadaInstaller-0.1.19.exe). The [release page](https://github.com/mydanyi/ArmadaOS-Installer/releases/tag/v0.1.19) also provides a ZIP containing the same EXE and a `SHA256SUMS.txt` file for verification. No separate .NET installation is required.
+- **Windows x64:** Download `ArmadaInstaller-<version>.exe` from the [latest release](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest). The release also provides a ZIP containing the same EXE and a `SHA256SUMS.txt` file for verification. No separate .NET installation is required.
 - **Decky plugin:** Get the [plugin ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest) from the Decky repository. For the OS image itself, see the [Armada OS project](https://github.com/armada-os/armada).
 
 ## Windows: back up, install, restore

@@ -151,7 +151,7 @@ public partial class MainWindow
                 _image.EspVolumeId.ToString("X8"),
                 _image.Boot.LengthBytes / 1024 / 1024,
                 _image.Boot.FsUuidHex,
-                _image.Root.LengthBytes / 1024 / 1024 / 1024,
+                _image.RootFsTotalBytes / (double)InstallConstants.Gibibyte,
                 _image.Root.FsUuidHex,
                 string.Join(", ", _image.EspTopLevelEntries),
                 _image.DecompressedBytes is null
@@ -254,9 +254,9 @@ public partial class MainWindow
             "Install.CapacityWithImage",
             reading.AndroidGiB,
             _range!.CurrentAndroidGiB,
-            reading.LinuxTotalBytes / InstallConstants.Gibibyte,
-            reading.RootPartitionBytes / InstallConstants.Gibibyte,
-            reading.RootSourceImageBytes / InstallConstants.Gibibyte);
+            reading.LinuxTotalBytes / (double)InstallConstants.Gibibyte,
+            reading.RootPartitionBytes / (double)InstallConstants.Gibibyte,
+            _image!.RootFsTotalBytes / (double)InstallConstants.Gibibyte);
     }
 
     private async Task<bool> PrepareInstallPlanAsync()
@@ -267,21 +267,13 @@ public partial class MainWindow
             var token = BeginFlow();
             string work = _work.NewSessionDirectory("install");
 
-            long required = _image!.Esp.LengthBytes + _image.Boot.LengthBytes + _image.Root.LengthBytes;
-            long available = _work.AvailableFreeBytes;
-            if (available < required)
-            {
-                throw new IOException(T(
-                    "Install.InsufficientWorkSpace",
-                    available / 1024.0 / 1024 / 1024,
-                    required / 1024.0 / 1024 / 1024));
-            }
+            _work.RequireInstallSpace(InstallPlanner.EstimateWorkBytes(_image!, _range!.SectorSize));
 
             Log("Install.PreparingPlanLog");
             _installPlan = await InstallPlanner.PrepareInstallAsync(
                 _device.RequireSnapshot(), _image!, (int)CapacitySlider.Value, work,
-                RootVolumeStrategy.SourceSizePreserved, null, token,
-                _device.RequireSession(), (byte)OpenAblLanguageId);
+                cancellationToken: token, openAblSession: _device.RequireSession(),
+                openAblLanguage: (byte)OpenAblLanguageId);
 
             RenderInstallPlanText();
             BtnExecuteInstall.IsEnabled = true;
@@ -308,20 +300,13 @@ public partial class MainWindow
         }
 
         InstallPlan plan = _installPlan;
-        string writes = string.Join(T("Install.WriteSeparator"), plan.OpenAblWrites
-            .Concat(plan.PayloadWrites)
-            .Concat(new[]
-            {
-                plan.GptPrimaryWrite,
-                plan.GptBackupWrite,
-                plan.UserdataZeroWrite,
-            })
+        string writes = string.Join(T("Install.WriteSeparator"), plan.EnumerateWrites()
             .Select(item => T(
                 "Install.WriteEntry",
                 item.Id,
                 item.Lun,
                 item.StartSector,
-                item.LengthBytes / 1024 / 1024)));
+                Core.CoreLocalization.FormatByteCount(item.LengthBytes))));
         SetText(PlanText, "Install.PlanSummary", plan.ConfirmationSummary, writes);
     }
 
@@ -351,6 +336,8 @@ public partial class MainWindow
         try
         {
             var token = BeginFlow();
+            // The payloads are staged now. Check the actual remaining space before the first write.
+            _work.RequireInstallSpace(plan.ReadbackBytes);
             BtnExecuteInstall.IsEnabled = false;
             BtnCancelInstall.IsEnabled = true;
             Log("Install.WriteStartedLog");
@@ -462,7 +449,7 @@ public partial class MainWindow
                             "Backup.ChunkCapturedLog",
                             piece.RegionId,
                             piece.ChunkIndex,
-                            piece.RawBytes / 1024 / 1024)),
+                            Core.CoreLocalization.FormatByteCount(piece.RawBytes))),
                     cancellationToken: token);
             }
             catch

@@ -88,6 +88,25 @@ public sealed class AppDeviceContext
             throw new InvalidOperationException(Localization.T("Device.WorkNotReady"));
         }
 
+        // After a backup the loader is already running. A second Sahara identify would fail.
+        // Keep only a proven, still-connected session; the next step captures fresh GPTs.
+        if (Session is { HasInitialSaharaProof: true } active)
+        {
+            Snapshot = null;
+            try
+            {
+                RequireSession();
+                await active.RecheckConnectionAsync(cancellationToken);
+                report(Localization.M("Device.SessionRechecked", active.Toolchain.Model));
+                return active;
+            }
+            catch
+            {
+                InvalidateDetectedState();
+                throw;
+            }
+        }
+
         InvalidateDetectedState();
         report(Localization.M("Device.Waiting9008"));
         var entry = new EdlEntry("adb", new ProcessRunner(), _discovery);
@@ -219,7 +238,8 @@ public sealed class AppDeviceContext
         EdlRawIdentity identity = await EdlHardwareDetection.DetectRawIdentityAsync(
             Assets.ClientPath, new ProcessRunner(), _discovery, entryResult.BusSerialHex, cancellationToken);
 
-        DeviceProfile? known = EdlHardwareDetection.ResolveKnownProfile(identity.FullHardwareId);
+        DeviceProfile? known = EdlHardwareDetection.ResolveKnownProfile(identity, entryResult);
+
         if (profileTemplate is not null && known is not null &&
             !ArmadaDeviceCatalog.IsSameDeviceModel(known.Model, profileTemplate.Model))
         {

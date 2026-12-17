@@ -150,6 +150,23 @@ public sealed class EdlSessionTests
     }
 
     [Fact]
+    public async Task Switching_flows_rechecks_the_same_live_loader_and_rejects_a_different_endpoint()
+    {
+        using TestRig rig = TestRig.Create();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Session.RecheckConnectionAsync());
+        await rig.ProveSessionAsync();
+        int count = rig.Runner.Invocations;
+        await rig.Session.RecheckConnectionAsync();
+        Assert.Equal(count + 1, rig.Runner.Invocations);
+        rig.Discovery.Present[0] = FakeEdlEndpointDiscovery.Endpoint("BEEF0042");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Session.RecheckConnectionAsync());
+        rig.Discovery.Present[0] = FakeEdlEndpointDiscovery.Endpoint(TestRig.SerialHex, "different-port");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Session.RecheckConnectionAsync());
+        Assert.Equal(count + 1, rig.Runner.Invocations);
+        Assert.Equal(0, rig.Device.WriteCommandCount);
+    }
+
+    [Fact]
     public async Task Second_initial_probe_is_rejected()
     {
         using TestRig rig = TestRig.Create();

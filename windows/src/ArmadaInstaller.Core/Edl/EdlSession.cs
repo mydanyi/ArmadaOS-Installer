@@ -119,6 +119,24 @@ public sealed class EdlSession
 
     public EdlHardwareIdentity? HardwareIdentity => _hardwareIdentity;
 
+    /// <summary>Recheck an active Firehose connection between wizard flows, without reloading Sahara.</summary>
+    public async Task RecheckConnectionAsync(CancellationToken cancellationToken = default)
+    {
+        if (!_initialProven || _hardwareIdentity is not { } identity)
+        {
+            throw new InvalidOperationException(CoreLocalization.T("RecoveryProfile.EndpointChanged"));
+        }
+
+        var (endpoint, _) = EdlEndpointReader.ReadEndpoint(_discovery, identity.BusSerialHex);
+        if (!string.Equals(endpoint.DeviceInstanceId, identity.DeviceInstanceId, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(CoreLocalization.T("RecoveryProfile.EndpointChanged"));
+        }
+
+        await ProbeAsync(Toolchain.Profile.Storage.UserdataLun, initialLoader: false, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
     /// <summary>Geometry of a LUN probed in this session, or null when the LUN was never probed.</summary>
     public EdlGeometry? GeometryOf(int lun) => _geometryByLun.TryGetValue(lun, out EdlGeometry? geometry)
         ? geometry

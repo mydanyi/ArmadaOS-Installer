@@ -1,6 +1,8 @@
 using ArmadaInstaller.Core.Edl;
 using ArmadaInstaller.Core.Images;
 using ArmadaInstaller.Core.OpenAbl;
+using ArmadaInstaller.Core.Install;
+using System.Text;
 using Xunit;
 
 namespace ArmadaInstaller.Core.Tests;
@@ -41,11 +43,33 @@ public sealed class OpenAblRealImageTests
             bool isOfficial20261109 = string.Equals(
                 image.GzSha256, Official20261109Sha256, StringComparison.OrdinalIgnoreCase);
 
+            if (isOfficial20261109)
+            {
+                const string entry = "loader/entries/armada-ostree-1.conf";
+                Assert.Equal(28_841_062_400L, image.RootFsTotalBytes);
+                Assert.Equal("5CA1D36F394644E0930D12C39DCD4242", image.Root.FsUuidHex);
+                string original = Encoding.UTF8.GetString(esp.ReadFile(entry));
+                Assert.Contains("root=UUID=5ca1d36f-3946-44e0-930d-12c39dcd4242 ", original);
+                Assert.DoesNotContain("systemd.wants=systemd-growfs@var.service", original);
+                byte[] target = RootGrowth.RebuildEsp(esp, image.Root.FsUuidHex, InstallConstants.EspBytes, 4096, out var entries);
+                Assert.Equal(entry, Assert.Single(entries), ignoreCase: true);
+                Fat16Volume rebuilt = Fat16Volume.Parse(target, enforceEspProfile: false);
+                Assert.Equal(esp.VolumeId, rebuilt.VolumeId);
+                Assert.Equal(4096, rebuilt.BytesPerSector);
+                Assert.Equal(original.Replace("\nlinux ", " systemd.wants=systemd-growfs@var.service\nlinux "),
+                    Encoding.UTF8.GetString(rebuilt.ReadFile(entry)));
+                Assert.Equal(esp.ReadFile("loader/loader.conf"), rebuilt.ReadFile("loader/loader.conf"));
+                Assert.Equal(esp.ReadFile("dtbs/qcom/cq8725s-ayn-odin3portal.dtb"),
+                    rebuilt.ReadFile("dtbs/qcom/cq8725s-ayn-odin3portal.dtb"));
+            }
+
             var packages = new List<OpenAblImagePackage>();
             foreach (ArmadaSupportedDevice device in ArmadaDeviceCatalog.Devices)
             {
-                if (isOfficial20261109 && device.DtbName == "qcs8550-ayaneo-pocketsmini")
+                if (isOfficial20261109 && device.DtbName is
+                    "qcs8550-ayaneo-pocketsmini" or "sm7750-retroidpocket-duo-lite-plus")
                 {
+                    Assert.Throws<FileNotFoundException>(() => esp.ReadFile($"dtbs/qcom/{device.DtbName}.dtb"));
                     continue;
                 }
 
@@ -58,10 +82,21 @@ public sealed class OpenAblRealImageTests
                 Assert.Equal(64, package.AblSha256.Length);
                 Assert.True(package.Rotation == OpenAblImagePackage.NoPanelRotation ||
                     package.Rotation % 90 == 0 && package.Rotation <= 270);
+                if (isOfficial20261109 && device.DtbName == "cq8725s-ayn-odin3portal")
+                {
+                    Assert.Equal("AYN Odin 3 Portal", package.Model);
+                    Assert.Equal(270, package.Rotation);
+                    byte[] store = Support.UefiVarStoreFixture.LoadRealSample();
+                    Support.UefiVarStoreFixture.RemoveOpenAblGroups(store);
+                    Support.UefiVarStoreFixture.SetGenerations(store, 38);
+                    byte[] target = UefiVarStore.Rewrite(store, package.Model, 1, package.Rotation);
+                    Assert.Equal(new OpenAblTargetSettings(1, "AYN Odin 3 Portal", 270, "AYN Odin 3 Portal", 1, 0, 1),
+                        UefiVarStore.ReadTarget(target));
+                }
                 packages.Add(package);
             }
 
-            Assert.Equal(isOfficial20261109 ? 29 : 30, packages.Count);
+            Assert.Equal(isOfficial20261109 ? 29 : ArmadaDeviceCatalog.Devices.Count, packages.Count);
             foreach (IGrouping<string, OpenAblImagePackage> group in packages.GroupBy(package =>
                          package.AblPath.Split('/')[1]))
             {

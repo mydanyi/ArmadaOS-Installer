@@ -250,7 +250,8 @@ internal static class UefiVarStoreFormat
 
         Require(ReadU16(image, variableOffset + 4) == 2,
             CoreLocalization.T("OpenAbl.VarStoreVar2VersionInvalid", index));
-        Require(ReadU16(image, variableOffset + 6) == 1,
+        // OpenABL uses non-volatile variables with both boot-service and runtime access (7).
+        Require(ReadU16(image, variableOffset + 6) == 1 && ReadU32(image, variableOffset + 16) == 7,
             CoreLocalization.T("OpenAbl.VarStoreVar2FlagsInvalid", index));
 
         uint usedValue = ReadU32(image, variableOffset + 8);
@@ -285,6 +286,9 @@ internal static class UefiVarStoreFormat
         ValidateDescriptor(image, lastDescriptorOffset, index, capacityPages, variableOffset, usedSize,
             CoreLocalization.T("OpenAbl.VarStoreLastDescriptor"));
 
+        Require(ReadU32(image, firstDescriptorOffset + 16) == ReadU32(image, lastDescriptorOffset + 16),
+            CoreLocalization.T("OpenAbl.VarStoreDescriptorGenerationMismatch", index));
+
         byte[] variableStorage = new byte[capacity];
         Buffer.BlockCopy(image, variableOffset, variableStorage, 0, capacity);
         var bank = new UefiVarStoreBank(
@@ -311,7 +315,10 @@ internal static class UefiVarStoreFormat
             CoreLocalization.T("OpenAbl.VarStoreDescriptorMagicMissing", bankIndex, position));
         Require(ReadU16(image, descriptorOffset + 4) == 0x0105,
             CoreLocalization.T("OpenAbl.VarStoreDescriptorVersionInvalid", bankIndex, position));
-        Require(ReadU16(image, descriptorOffset + 6) == bankIndex,
+        // On SM8750 the DStr tag rotates with the generation, not just the physical bank:
+        // e.g. generations 38/39 use tags 2/3, while 44/45 use 0/1 at the same offsets.
+        uint generation = ReadU32(image, descriptorOffset + 16);
+        Require(ReadU16(image, descriptorOffset + 6) == (generation & 3) && (generation & 1) == bankIndex,
             CoreLocalization.T("OpenAbl.VarStoreDescriptorBankMismatch", bankIndex, position));
         Require(ReadU32(image, descriptorOffset + 8) == 1,
             CoreLocalization.T("OpenAbl.VarStoreDescriptorFlags8Invalid", bankIndex, position));

@@ -45,7 +45,7 @@ public sealed class ArmadaSupportedDevice
 /// <summary>
 /// OpenABL v1.2 builds the model menu from the root model of each dtbs/qcom/*.dtb,
 /// including separate entries for panel and control-layout variants.
-/// Pocket S Mini requires an image containing its DTB.
+/// Pocket S Mini and Duo Lite Plus require newer images containing their respective DTBs.
 /// </summary>
 public static class ArmadaDeviceCatalog
 {
@@ -68,7 +68,7 @@ public static class ArmadaDeviceCatalog
         new("AYN Odin 2 Mini", "SM8550", "qcs8550-ayn-odin2mini", "Odin2Mini"),
         new("AYN Odin 2 Portal", "SM8550", "qcs8550-ayn-odin2portal", "Odin2Portal"),
         new("AYN Odin 3", "SM8750", "cq8725s-ayn-odin3", "Odin3"),
-        new("AYN Odin 3 Portal", "SM8750", "cq8725s-ayn-odin3portal", "Odin3Portal"),
+        new("AYN Odin 3 Portal", "SM8750", "cq8725s-ayn-odin3portal", "Odin3Portal", "Odin3 Portal"),
         new("AYN Thor", "SM8550", "qcs8550-ayn-thor", "Thor"),
         new("AYN Thor Lite", "SM8250", "sm8250-ayn-thorlite", "ThorLite"),
 
@@ -86,6 +86,7 @@ public static class ArmadaDeviceCatalog
         new("Retroid Pocket 6", "SM8550", "qcs8550-retroidpocket-rp6", "Pocket 6"),
         new("Retroid Pocket 6 TOP-DPAD", "SM8550", "qcs8550-retroidpocket-rp6-top-dpad"),
         new("Retroid Pocket Duo", "SM7750", "sm7750-retroidpocket-duo", "Pocket Duo"),
+        new("Retroid Pocket Duo Lite Plus", "SM7750", "sm7750-retroidpocket-duo-lite-plus"),
         new("Retroid Pocket Flip2", "SM8250", "sm8250-retroidpocket-flip2",
             "Retroid Pocket Flip 2", "Pocket Flip 2"),
         new("Retroid Pocket Flip2 Visionox", "SM8250", "sm8250-retroidpocket-flip2-visionox"),

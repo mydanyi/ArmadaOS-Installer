@@ -10,7 +10,7 @@ namespace ArmadaInstaller.Core.Tests;
 public sealed class ArmadaDeviceCatalogTests
 {
     [Fact]
-    public void Catalog_matches_all_30_OpenABL_models_including_Pocket_S_Mini()
+    public void Catalog_matches_reviewed_OpenABL_models_and_variants()
     {
         (string Model, string Soc, string Dtb)[] expected =
         {
@@ -39,6 +39,7 @@ public sealed class ArmadaDeviceCatalogTests
             ("Retroid Pocket 6", "SM8550", "qcs8550-retroidpocket-rp6"),
             ("Retroid Pocket 6 TOP-DPAD", "SM8550", "qcs8550-retroidpocket-rp6-top-dpad"),
             ("Retroid Pocket Duo", "SM7750", "sm7750-retroidpocket-duo"),
+            ("Retroid Pocket Duo Lite Plus", "SM7750", "sm7750-retroidpocket-duo-lite-plus"),
             ("Retroid Pocket Flip2", "SM8250", "sm8250-retroidpocket-flip2"),
             ("Retroid Pocket Flip2 Visionox", "SM8250", "sm8250-retroidpocket-flip2-visionox"),
             ("Retroid Pocket Mini", "SM8250", "sm8250-retroidpocket-rpmini"),
@@ -110,6 +111,19 @@ public sealed class ArmadaDeviceCatalogTests
         {
             Assert.Contains(profile.Backup.ExcludedPartitions, name => name == excluded);
         }
+    }
+
+    [Fact]
+    public void Odin3_Portal_stock_model_selects_only_the_Portal_profile()
+    {
+        const string model = "Odin3 Portal";
+        var portal = ArmadaDeviceCatalog.FindByAndroidModel(model);
+        Assert.NotNull(portal);
+        Assert.Equal("cq8725s-ayn-odin3portal", portal.DtbName);
+        Assert.Same(portal, ArmadaDeviceCatalog.FindByAndroidModel("Odin3Portal"));
+        Assert.True(ArmadaDeviceCatalog.IsSameDeviceModel(model, "AYN Odin 3 Portal"));
+        Assert.False(ArmadaDeviceCatalog.IsSameDeviceModel(model, "Odin3"));
+        Assert.Null(ArmadaDeviceCatalog.FindByAndroidModel("Odin3 Portal "));
     }
 
     [Fact]

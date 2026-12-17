@@ -73,7 +73,7 @@ public static class InstallExecutor
         try
         {
             currentStage = "local-payload-preflight";
-            InstallWriteItem[] allWrites = AllWrites(plan).ToArray();
+            InstallWriteItem[] allWrites = plan.EnumerateWrites().ToArray();
             foreach (InstallWriteItem write in allWrites)
             {
                 await VerifyLocalPayloadAsync(write, cancellationToken).ConfigureAwait(false);
@@ -140,11 +140,23 @@ public static class InstallExecutor
             {
                 serial = session.Binding.BusSerialHex,
                 luns = snapshot.Luns.Select(lun => lun.Lun).ToList(),
+                rootGrowthOnBoot = new
+                {
+                    unit = RootGrowth.Unit,
+                    entries = plan.RootGrowthEntries,
+                    sourceFilesystemBytes = plan.Image.RootFsTotalBytes,
+                    targetPartitionBytes = plan.Reading.RootPartitionBytes,
+                },
                 openAbl = plan.OpenAblPreparation is null ? null : new
                 {
                     plan.OpenAblPreparation.Model,
                     plan.OpenAblPreparation.Language,
                     plan.OpenAblPreparation.Rotation,
+                    plan.OpenAblPreparation.Target.BootMode,
+                    plan.OpenAblPreparation.Target.BootSource,
+                    plan.OpenAblPreparation.SettingsLun,
+                    plan.OpenAblPreparation.SettingsStartSector,
+                    plan.OpenAblPreparation.SettingsSectorCount,
                     plan.OpenAblPreparation.OriginalAblASha256,
                     plan.OpenAblPreparation.OriginalAblBSha256,
                     plan.OpenAblPreparation.OriginalSettingsSha256,
@@ -183,6 +195,29 @@ public static class InstallExecutor
                 currentWriteId = null;
                 currentStage = "between-writes";
                 writeCallInvoked = false;
+
+                if (plan.OpenAblPreparation is { } preparation && write == preparation.Writes[^1])
+                {
+                    // Check the whole partition, including both banks and all untouched bytes,
+                    // before programming the OS. This also covers a settings no-op.
+                    currentStage = "openabl-settings-readback";
+                    string path = Path.Combine(scratchDirectory, "readback-uefivarstore.bin");
+                    EdlReadEvidence store = await session.ReadAsync(
+                        preparation.SettingsLun, preparation.SettingsStartSector, preparation.SettingsSectorCount,
+                        path, null, null, cancellationToken).ConfigureAwait(false);
+                    byte[] bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
+                    if (!string.Equals(store.Sha256, preparation.TargetSettingsSha256, StringComparison.OrdinalIgnoreCase) ||
+                        UefiVarStore.ReadTarget(bytes) != preparation.Target)
+                    {
+                        throw new IOException(CoreLocalization.T("OpenAbl.TargetVerificationFailed"));
+                    }
+
+                    await JournalAsync("openabl-settings-verified", new
+                    {
+                        store.Sha256,
+                        preparation.Target,
+                    }).ConfigureAwait(false);
+                }
             }
 
             foreach (InstallWriteItem write in new[] { plan.GptPrimaryWrite, plan.GptBackupWrite })
@@ -323,18 +358,6 @@ public static class InstallExecutor
         }
     }
 
-    private static IEnumerable<InstallWriteItem> AllWrites(InstallPlan plan)
-    {
-        foreach (InstallWriteItem write in plan.OpenAblWrites.Concat(plan.PayloadWrites))
-        {
-            yield return write;
-        }
-
-        yield return plan.GptPrimaryWrite;
-        yield return plan.GptBackupWrite;
-        yield return plan.UserdataZeroWrite;
-    }
-
     private static async Task VerifyLocalPayloadAsync(
         InstallWriteItem write,
         CancellationToken cancellationToken)
@@ -383,49 +406,28 @@ public static class InstallExecutor
             return;
         }
 
-        (string Id, string ExpectedSha256)[] originals =
+        if (!plan.OpenAblWrites.SequenceEqual(preparation.Writes))
         {
-            ("openabl-abl-a", preparation.OriginalAblASha256),
-            ("openabl-abl-b", preparation.OriginalAblBSha256),
-            ("openabl-settings", preparation.OriginalSettingsSha256),
+            throw new InvalidDataException(CoreLocalization.T("Execute.OpenAblPreparationMissing"));
+        }
+
+        InstallWriteItem Required(string id) => preparation.Writes.SingleOrDefault(write => write.Id == id)
+            ?? throw new InvalidDataException(CoreLocalization.T("Execute.OpenAblWriteMissing", id));
+        InstallWriteItem a = Required("openabl-abl-a");
+        InstallWriteItem b = Required("openabl-abl-b");
+        (string Id, int Lun, long Start, long Count, string ExpectedSha256)[] originals =
+        {
+            (a.Id, a.Lun, a.StartSector, a.SectorCount, preparation.OriginalAblASha256),
+            (b.Id, b.Lun, b.StartSector, b.SectorCount, preparation.OriginalAblBSha256),
+            ("uefivarstore", preparation.SettingsLun, preparation.SettingsStartSector,
+                preparation.SettingsSectorCount, preparation.OriginalSettingsSha256),
         };
-        foreach ((string id, string expectedHash) in originals)
+        foreach (var (id, lun, start, count, expectedHash) in originals)
         {
-            InstallWriteItem? write = plan.OpenAblWrites.SingleOrDefault(item => item.Id == id);
-            if (write is null && id == "openabl-settings" &&
-                string.Equals(
-                    preparation.OriginalSettingsSha256,
-                    preparation.TargetSettingsSha256,
-                    StringComparison.Ordinal))
-            {
-                // A semantic no-op deliberately has no device write item.
-                continue;
-            }
-
-            if (write is null)
-            {
-                throw new InvalidDataException(CoreLocalization.T("Execute.OpenAblWriteMissing", id));
-            }
-
             string path = Path.Combine(scratchDirectory, $"preflight-{id}.bin");
-            await session.ReadAsync(
-                write.Lun,
-                write.StartSector,
-                write.SectorCount,
-                path,
-                progress: null,
-                logPrefix: null,
-                cancellationToken).ConfigureAwait(false);
-            await using FileStream stream = new(
-                path,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                1024 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            string actual = Convert.ToHexStringLower(
-                await SHA256.HashDataAsync(stream, cancellationToken).ConfigureAwait(false));
-            if (!string.Equals(actual, expectedHash, StringComparison.OrdinalIgnoreCase))
+            EdlReadEvidence read = await session.ReadAsync(
+                lun, start, count, path, null, null, cancellationToken).ConfigureAwait(false);
+            if (!string.Equals(read.Sha256, expectedHash, StringComparison.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException(CoreLocalization.T(
                     "Execute.OpenAblOriginalChanged", id));

@@ -13,7 +13,7 @@ Armada Installer 是面向 ARM64 安卓掌机的图形化工具。你可以在�
 
 **下载**
 
-- **Windows x64：** [下载 Armada Installer v0.1.19（EXE）](https://github.com/mydanyi/ArmadaOS-Installer/releases/download/v0.1.19/ArmadaInstaller-0.1.19.exe)，无需另装 .NET。[发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/tag/v0.1.19)另提供含同一 EXE 的 ZIP，以及用于核验下载文件的 `SHA256SUMS.txt`。
+- **Windows x64：** 从[最新发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest)下载 `ArmadaInstaller-版本号.exe`，无需另装 .NET。发布页另提供含同一 EXE 的 ZIP，以及用于核验下载文件的 `SHA256SUMS.txt`。
 - **Decky 插件：** 请到独立插件仓库下载 [Decky 插件 ZIP](https://github.com/mydanyi/Armada-Installer-Decky/releases/latest)。系统镜像不在安装器包内，请从 [Armada OS 主项目](https://github.com/armada-os/armada) 获取。
 
 ## Windows：从备份到恢复

@@ -222,6 +222,11 @@ public static class UpstreamImage
 
         string rootFsid = Convert.ToHexString(btrfsSuper.AsSpan(32, 16));
         long rootFsTotalBytes = BinaryPrimitives.ReadInt64LittleEndian(btrfsSuper.AsSpan(112, 8));
+        ulong devices = BinaryPrimitives.ReadUInt64LittleEndian(btrfsSuper.AsSpan(136, 8));
+        if (devices != 1 || rootFsTotalBytes <= 0 || rootFsTotalBytes > rootBytes)
+        {
+            throw new InvalidDataException(CoreLocalization.T("Install.InvalidRootVolume"));
+        }
 
         long? decompressed = null;
         if (fullValidation)
