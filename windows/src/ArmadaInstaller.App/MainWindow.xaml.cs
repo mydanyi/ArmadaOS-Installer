@@ -179,9 +179,9 @@ public partial class MainWindow : Window
         _ => new[] { "Steps.Number1", "Steps.Number2", "Steps.Number3" },
     };
 
-    private void OnSelectFunction(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    private void OnSelectFunction(object sender, RoutedEventArgs e)
     {
-        if (_busy || sender is not Border { Tag: string tag })
+        if (_busy || sender is not Button { Tag: string tag })
         {
             return;
         }

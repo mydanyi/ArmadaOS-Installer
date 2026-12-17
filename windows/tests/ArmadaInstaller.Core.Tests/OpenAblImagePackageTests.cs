@@ -12,10 +12,12 @@ namespace ArmadaInstaller.Core.Tests;
 
 public sealed class OpenAblImagePackageTests
 {
-    [Fact]
-    public void Load_uses_sm7750_named_copy_and_returns_verified_immutable_result()
+    [Theory]
+    [InlineData("Retroid Pocket Duo")]
+    [InlineData("Retroid Pocket Duo Lite Plus")]
+    public void Load_uses_sm7750_named_copy_and_returns_verified_immutable_result(string model)
     {
-        ArmadaSupportedDevice device = Sm7750Device();
+        ArmadaSupportedDevice device = Sm7750Device(model);
         byte[] dtb = SyntheticFdt.Root(device.DisplayName)
             .BeginNode("panel@0")
             .Property("rotation", 270UL)
@@ -95,6 +97,6 @@ public sealed class OpenAblImagePackageTests
         return Fat16Volume.Parse(image, enforceEspProfile: false);
     }
 
-    private static ArmadaSupportedDevice Sm7750Device() =>
-        ArmadaDeviceCatalog.Devices.Single(device => device.Soc == "SM7750");
+    private static ArmadaSupportedDevice Sm7750Device(string model = "Retroid Pocket Duo") =>
+        ArmadaDeviceCatalog.Devices.Single(device => device.Soc == "SM7750" && device.DisplayName == model);
 }

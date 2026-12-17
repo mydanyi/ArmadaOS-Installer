@@ -26,6 +26,7 @@ public sealed class UefiVarStoreTests
         Assert.Equal("AYN Odin 3", target.DeviceModelRotationFor);
         Assert.Equal(1, target.MenuLanguage);
         Assert.Equal(1, target.BootMode);
+        Assert.Equal(1, target.BootSource);
         Assert.Equal(target, banks[0]);
         Assert.Equal(target, banks[1]);
         Assert.Equal(
@@ -45,7 +46,7 @@ public sealed class UefiVarStoreTests
         byte[] rewritten = UefiVarStore.Rewrite(relocated, "Relocated Store", 0, 180);
 
         Assert.Equal(
-            new OpenAblTargetSettings(1, "Relocated Store", 180, "Relocated Store", 0, 1),
+            new OpenAblTargetSettings(1, "Relocated Store", 180, "Relocated Store", 0, 0, 1),
             UefiVarStore.ReadTarget(rewritten));
         UefiVarStoreFixture.AssertNonTargetVariablesPreserved(relocated, rewritten);
         UefiVarStoreFixture.AssertDescriptorMetadataPreserved(relocated, rewritten);
@@ -56,13 +57,13 @@ public sealed class UefiVarStoreTests
     {
         byte[] original = UefiVarStoreFixture.LoadRealSample();
         byte[] untouched = (byte[])original.Clone();
-        const string model = "AYN Odin 3 Pro Max";
+        const string model = "AYN Odin 3 Portal";
 
         byte[] rewritten = UefiVarStore.Rewrite(original, model, UefiVarStore.EnglishLanguage, 270);
 
         Assert.NotSame(original, rewritten);
         Assert.Equal(untouched, original);
-        var expected = new OpenAblTargetSettings(1, model, 270, model, 0, 1);
+        var expected = new OpenAblTargetSettings(1, model, 270, model, 0, 0, 1);
         Assert.Equal(expected, UefiVarStore.ReadTarget(rewritten));
         Assert.All(UefiVarStore.ReadTargets(rewritten), target => Assert.Equal(expected, target));
         UefiVarStoreFixture.AssertNonTargetVariablesPreserved(original, rewritten);
@@ -76,7 +77,8 @@ public sealed class UefiVarStoreTests
             Assert.Equal(new byte[] { 0x0E, 0x01 }, group.FindVariable("DeviceModelRotation")!.Data);
             Assert.Equal(Encoding.UTF8.GetBytes(model), group.FindVariable("DeviceModelRotationFor")!.Data);
             Assert.Equal(new byte[] { 0 }, group.FindVariable("MenuLanguage")!.Data);
-            Assert.Equal(new byte[] { 1 }, group.FindVariable("BootMode")!.Data);
+            Assert.Equal(new byte[] { 0 }, group.FindVariable("BootMode")!.Data);
+            Assert.Equal(new byte[] { 1 }, group.FindVariable("BootSource")!.Data);
         }
     }
 
@@ -89,7 +91,7 @@ public sealed class UefiVarStoreTests
             UefiVarStore.NoModelRotation);
 
         Assert.Equal(
-            new OpenAblTargetSettings(1, "O3", 0xFFFF, "O3", 1, 1),
+            new OpenAblTargetSettings(1, "O3", 0xFFFF, "O3", 1, 0, 1),
             UefiVarStore.ReadTarget(rewritten));
         UefiVarStoreFixture.AssertNonTargetVariablesPreserved(original, rewritten);
         UefiVarStoreFixture.AssertTargetAndTailPaddingZero(rewritten);
@@ -98,7 +100,7 @@ public sealed class UefiVarStoreTests
     [Fact]
     public void Rewrite_semantic_noop_is_byte_for_byte_identical()
     {
-        byte[] original = UefiVarStoreFixture.LoadRealSample();
+        byte[] original = UefiVarStore.Rewrite(UefiVarStoreFixture.LoadRealSample(), "AYN Odin 3", 1, 90);
 
         byte[] rewritten = UefiVarStore.Rewrite(original, "AYN Odin 3", 1, 90);
 
@@ -142,6 +144,7 @@ public sealed class UefiVarStoreTests
         Assert.Throws<ArgumentException>(() => UefiVarStore.Rewrite(original, "\uD800", 0, 0));
         Assert.Throws<ArgumentNullException>(() => UefiVarStore.Rewrite(original, null!, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => UefiVarStore.Rewrite(original, "Odin", 2, 0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => UefiVarStore.Rewrite(original, "Odin", 1, 45));
         Assert.Throws<ArgumentNullException>(() => UefiVarStore.Rewrite(null!, "Odin", 0, 0));
     }
 
@@ -158,7 +161,7 @@ public sealed class UefiVarStoreTests
 
         Assert.Equal(beforeRewrite, withoutGroup);
         Assert.Equal(
-            new OpenAblTargetSettings(1, "New Device", 180, "New Device", 0, 1),
+            new OpenAblTargetSettings(1, "New Device", 180, "New Device", 0, 0, 1),
             UefiVarStore.ReadTarget(rewritten));
         UefiVarStoreFixture.AssertNonTargetVariablesPreserved(withoutGroup, rewritten);
         UefiVarStoreFixture.AssertDescriptorMetadataPreserved(withoutGroup, rewritten);
@@ -168,7 +171,7 @@ public sealed class UefiVarStoreTests
         foreach (UefiVarStoreBank bank in parsed.Banks)
         {
             UefiVarStoreGroup group = bank.FindGroup(UefiVarStoreFormat.OpenAblGuid)!;
-            Assert.Equal(6, group.Variables.Count);
+            Assert.Equal(7, group.Variables.Count);
             Assert.All(group.Variables, variable => Assert.Equal(new byte[8], variable.Opaque));
         }
     }
@@ -331,6 +334,68 @@ public sealed class UefiVarStoreTests
         InvalidDataException failure = Assert.Throws<InvalidDataException>(() => UefiVarStore.Validate(image));
         Assert.Contains("重复变量", failure.Message);
         Assert.Throws<InvalidDataException>(() => UefiVarStore.Rewrite(image, "Odin", 0, 0));
+    }
+
+    [Theory]
+    [InlineData(38U)]
+    [InlineData(44U)]
+    public void Portal_descriptor_tags_follow_generation_and_survive_rewrite(uint generation)
+    {
+        byte[] original = UefiVarStoreFixture.LoadRealSample();
+        UefiVarStoreFixture.RemoveOpenAblGroups(original);
+        UefiVarStoreFixture.SetGenerations(original, generation);
+        byte[] target = UefiVarStore.Rewrite(original, "AYN Odin 3 Portal", 1, 270);
+        UefiVarStoreFixture.AssertDescriptorMetadataPreserved(original, target);
+        Assert.Equal(new OpenAblTargetSettings(1, "AYN Odin 3 Portal", 270, "AYN Odin 3 Portal", 1, 0, 1),
+            UefiVarStore.ReadTarget(target));
+    }
+
+    [Theory]
+    [InlineData("tag")]
+    [InlineData("generation")]
+    [InlineData("attributes")]
+    [InlineData("schema")]
+    public void Rewrite_rejects_inconsistent_or_unsupported_store_even_when_resealed(string field)
+    {
+        byte[] image = UefiVarStoreFixture.LoadRealSample();
+        var bank = UefiVarStoreFormat.Parse(image).Banks[1];
+        int last = bank.LastDescriptorOffset;
+        switch (field)
+        {
+            case "tag":
+                image[last + 6] ^= 2;
+                break;
+            case "generation":
+                image[last + 16] ^= 4;
+                break;
+            case "attributes":
+                image[bank.VariableOffset + 16] ^= 1;
+                break;
+            case "schema":
+                var schema = UefiVarStoreFixture.FindVariable(bank, "SettingsSchema", UefiVarStore.OpenAblVendorGuid);
+                image[schema.RecordOffset + (int)UefiVarStoreFormat.Align4(18 + schema.Variable.NameBytes.Length)] = 2;
+                break;
+        }
+        UefiVarStoreFixture.Reseal(image, bank);
+        Assert.Throws<InvalidDataException>(() => UefiVarStore.Rewrite(image, "AYN Odin 3 Portal", 1, 270));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void Internal_install_overrides_auto_and_external_boot_sources_in_only_the_affected_bank(byte source)
+    {
+        byte[] original = UefiVarStore.Rewrite(UefiVarStoreFixture.LoadRealSample(), "AYN Odin 3 Portal", 1, 270);
+        var banks = UefiVarStoreFormat.Parse(original).Banks;
+        var setting = UefiVarStoreFixture.FindVariable(banks[1], "BootSource", UefiVarStore.OpenAblVendorGuid);
+        original[setting.RecordOffset + (int)UefiVarStoreFormat.Align4(18 + setting.Variable.NameBytes.Length)] = source;
+        UefiVarStoreFixture.Reseal(original, banks[1]);
+        Assert.Throws<InvalidDataException>(() => UefiVarStore.ReadTarget(original));
+        var target = UefiVarStore.Rewrite(original, "AYN Odin 3 Portal", 1, 270);
+        Assert.Equal(1, UefiVarStore.ReadTarget(target).BootSource);
+        Assert.True(original.AsSpan(0, banks[1].FirstDescriptorOffset).SequenceEqual(target.AsSpan(0, banks[1].FirstDescriptorOffset)));
+        UefiVarStoreFixture.AssertNonTargetVariablesPreserved(original, target);
     }
 
     [Fact]

@@ -138,7 +138,7 @@
                      Text="{DynamicResource Home.Lead}" Margin="0,6,0,16" />
           <UniformGrid x:Name="HomeCards" Columns="2">
 
-            <Border Style="{StaticResource FunctionCard}" Tag="install" Margin="0,0,12,12" MouseLeftButtonUp="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Button Style="{StaticResource FunctionCard}" Tag="install" AutomationProperties.Name="{DynamicResource Function.Install.Title}" Margin="0,0,12,12" Click="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource FunctionCardIcon}" Margin="0,0,14,0">
                   <Path Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" Width="18" Height="18"
                         Stretch="Uniform" Data="M 7 2 H 17 V 22 H 7 Z M 10 19 H 14" />
@@ -146,9 +146,9 @@
                   <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Function.Install.Title}" />
                   <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
                              Text="{DynamicResource Function.Install.Description}" />
-                </StackPanel></Grid></Border>
+                </StackPanel></Grid></Button>
 
-            <Border Style="{StaticResource FunctionCard}" Tag="backup" Margin="0,0,0,12" MouseLeftButtonUp="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Button Style="{StaticResource FunctionCard}" Tag="backup" AutomationProperties.Name="{DynamicResource Function.Backup.Title}" Margin="0,0,0,12" Click="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource FunctionCardIcon}" Margin="0,0,14,0">
                   <Path Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" Width="18" Height="18"
                         Stretch="Uniform" Data="M 12 3 V 14 M 7 9 L 12 14 L 17 9 M 4 19 H 20" />
@@ -156,9 +156,9 @@
                   <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Function.Backup.Title}" />
                   <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
                              Text="{DynamicResource Function.Backup.Description}" />
-                </StackPanel></Grid></Border>
+                </StackPanel></Grid></Button>
 
-            <Border Style="{StaticResource FunctionCard}" Tag="restore" Margin="0,0,12,12" MouseLeftButtonUp="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+            <Button Style="{StaticResource FunctionCard}" Tag="restore" AutomationProperties.Name="{DynamicResource Function.Restore.Title}" Margin="0,0,12,12" Click="OnSelectFunction"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                 <Border Style="{StaticResource FunctionCardIcon}" Margin="0,0,14,0">
                   <Path Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" Width="18" Height="18"
                         Stretch="Uniform" Data="M 12 15 V 4 M 7 9 L 12 4 L 17 9 M 4 19 H 20" />
@@ -166,7 +166,7 @@
                   <TextBlock Style="{StaticResource H2}" Text="{DynamicResource Function.Restore.Title}" />
                   <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
                              Text="{DynamicResource Function.Restore.Description}" />
-                </StackPanel></Grid></Border>
+                </StackPanel></Grid></Button>
 
           </UniformGrid>
         </StackPanel>
@@ -534,8 +534,9 @@
               <Border Style="{StaticResource CardBorder}">
                 <StackPanel>
                   <TextBox x:Name="PlanText" Style="{StaticResource ReadonlyBox}" Height="180" />
-                  <CheckBox x:Name="ChkInstallRisk" Margin="0,12,0,0" Foreground="{DynamicResource InkBrush}"
-                            Content="{DynamicResource Install.Risk}" />
+                  <CheckBox x:Name="ChkInstallRisk" Margin="0,12,0,0" Foreground="{DynamicResource InkBrush}">
+                    <TextBlock Text="{DynamicResource Install.Risk}" TextWrapping="Wrap" />
+                  </CheckBox>
                   <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
                     <Button x:Name="BtnExecuteInstall" Style="{StaticResource PrimaryButton}" Content="{DynamicResource Install.Execute}"
                             IsEnabled="False" Click="BtnExecuteInstall_Click" />

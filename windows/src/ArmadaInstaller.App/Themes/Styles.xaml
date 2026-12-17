@@ -123,11 +123,20 @@
     </Setter>
   </Style>
 
-  <Style x:Key="FunctionCard" TargetType="Border">
+  <Style x:Key="FunctionCard" TargetType="Button">
     <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="14" />
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" CornerRadius="14">
+            <ContentPresenter />
+          </Border>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
     <Setter Property="Padding" Value="16" />
     <Setter Property="MinHeight" Value="106" />
     <Setter Property="Cursor" Value="Hand" />

@@ -1,5 +1,5 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Armada OS Windows 9008 安装助手原型
+# Armada OS Windows 9008 安装助手
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ArmadaInstaller.Core", "src\ArmadaInstaller.Core\ArmadaInstaller.Core.csproj", "{6F9A2C1E-3B44-4E7D-8A51-2C0D9E7F1A01}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ArmadaInstaller.App", "src\ArmadaInstaller.App\ArmadaInstaller.App.csproj", "{6F9A2C1E-3B44-4E7D-8A51-2C0D9E7F1A02}"

@@ -215,6 +215,8 @@ public sealed class InstallPlanTests
             Assert.Equal(existing.Userdata!.PartUuid, plan.UserdataSpec.PartUuid.ToString("D"),
                 ignoreCase: true);
             Assert.Contains("现有 ARMADA", plan.ConfirmationSummary);
+            Assert.Contains("自动扩展到根分区大小", plan.ConfirmationSummary);
+            Assert.Single(plan.RootGrowthEntries);
 
             // The real UI passes plan.WorkDirectory/scratch without creating it first.
             string executeScratch = Path.Combine(rig.TempRoot, "execute-repartition-not-created");
@@ -411,6 +413,43 @@ public sealed class InstallPlanTests
             Assert.Equal(InstallConstants.UserdataZeroBytes, plan.UserdataZeroWrite.LengthBytes);
             Assert.Contains("清除", plan.ConfirmationSummary);
         }
+    }
+
+    [Fact]
+    public async Task Refuse_an_inconsistent_or_oversize_root_before_staging_any_payload()
+    {
+        var (rig, snapshot) = await CreateFactoryRigAsync();
+        using (rig)
+        {
+            UpstreamImageInfo image = FixtureImage.Build(rig.NewScratchDirectory("fixture")).Info;
+            string work = Path.Combine(rig.TempRoot, "not-staged");
+            foreach (UpstreamImageInfo bad in new[]
+            {
+                image with { RootFsTotalBytes = 0 },
+                image with { RootFsTotalBytes = image.Root.LengthBytes + 1 },
+                image with { Root = image.Root with { LengthBytes = 64L * InstallConstants.Gibibyte } },
+            })
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(() => InstallPlanner.PrepareInstallAsync(
+                    snapshot, bad, 8, work));
+            }
+            Assert.False(Directory.Exists(work));
+            Assert.Equal(0, rig.Device.WriteCommandCount);
+        }
+    }
+
+    [Fact]
+    public void Work_space_covers_both_payloads_and_readbacks_with_a_4k_padded_root()
+    {
+        var esp = new UpstreamPartitionRange(1, 512, 525336576, "esp", null, null);
+        var boot = new UpstreamPartitionRange(2, 512 + esp.LengthBytes, 1073741824, "boot", null, null);
+        var root = new UpstreamPartitionRange(3, boot.StartByte + boot.LengthBytes, 28841066496L - 512, "root", null, null);
+        var image = new UpstreamImageInfo("test.img.gz", 0, "", null, esp, boot, root, 0, "", Array.Empty<string>(), 0, null);
+        long expected = esp.LengthBytes + 2 * (536870912L + boot.LengthBytes + 28841066496L + 8388608L);
+        Assert.Equal(expected, InstallPlanner.EstimateWorkBytes(image, 4096));
+        Assert.Equal(expected - 1024, InstallPlanner.EstimateWorkBytes(image, 512));
+        Assert.Throws<OverflowException>(() => InstallPlanner.EstimateWorkBytes(
+            image with { Root = root with { LengthBytes = long.MaxValue } }, 4096));
     }
 
     [Fact]

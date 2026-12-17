@@ -97,6 +97,20 @@ internal static class UefiVarStoreFixture
         }
     }
 
+    public static void SetGenerations(byte[] image, uint firstGeneration)
+    {
+        foreach (var bank in UefiVarStoreFormat.Parse(image).Banks)
+        {
+            uint generation = firstGeneration + (uint)bank.Index;
+            foreach (int offset in new[] { bank.FirstDescriptorOffset, bank.LastDescriptorOffset })
+            {
+                WriteU16(image, offset + 6, (ushort)(generation & 3));
+                WriteU32(image, offset + 16, generation);
+                ResealDescriptorOnly(image, offset);
+            }
+        }
+    }
+
     public static void FillBankWithNonTarget(byte[] image, int bankIndex)
     {
         UefiVarStoreImage parsed = UefiVarStoreFormat.Parse(image);
@@ -180,7 +194,7 @@ internal static class UefiVarStoreFixture
         string[] targetNames =
         {
             "SettingsSchema", "DeviceModel", "DeviceModelRotation",
-            "DeviceModelRotationFor", "MenuLanguage", "BootMode",
+            "DeviceModelRotationFor", "MenuLanguage", "BootMode", "BootSource",
         };
         UefiVarStoreImage parsed = UefiVarStoreFormat.Parse(image);
         foreach (UefiVarStoreBank bank in parsed.Banks)
@@ -359,6 +373,6 @@ internal static class UefiVarStoreFixture
     private static bool IsTarget(string name)
     {
         return name is "SettingsSchema" or "DeviceModel" or "DeviceModelRotation" or
-            "DeviceModelRotationFor" or "MenuLanguage" or "BootMode";
+            "DeviceModelRotationFor" or "MenuLanguage" or "BootMode" or "BootSource";
     }
 }

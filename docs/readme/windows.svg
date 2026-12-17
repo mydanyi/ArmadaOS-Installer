@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148" height="42" viewBox="0 0 148 42" role="img" aria-labelledby="title">
+  <title id="title">Windows EXE</title>
+  <rect x=".5" y=".5" width="147" height="41" rx="10" fill="#bfec74" stroke="#9eca57"/>
+  <g fill="#142118">
+    <path d="M13 13h7v7h-7zm9 0h7v7h-7zm-9 9h7v7h-7zm9 0h7v7h-7z"/>
+    <text x="37" y="26" font-family="'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="bold">Windows EXE</text>
+  </g>
+</svg>

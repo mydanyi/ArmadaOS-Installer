@@ -246,40 +246,48 @@ public static class EdlHardwareDetection
         return (serial!, hardwareId!);
     }
 
-    /// <summary>
-    /// Maps the reported full hardware id to the single complete built-in profile that declares it. Only the
-    /// exact hardware id is compared (case-insensitively); model, firmware, CID and loader data are never used
-    /// to break a tie or to stand in for a missing match.
-    /// </summary>
-    public static DeviceProfile? ResolveKnownProfile(string hardwareIdHex)
+    /// <summary>Never select the first profile for a shared HWID on the hardware-only path.</summary>
+    public static DeviceProfile? ResolveKnownProfile(string hardwareIdHex) =>
+        ResolveKnownProfile(hardwareIdHex, null);
+
+    /// <summary>Only use the Android model from the entry that proved this same 9008 endpoint.</summary>
+    public static DeviceProfile? ResolveKnownProfile(EdlRawIdentity identity, EdlEntryResult entry)
     {
-        DeviceProfile? matched = null;
-
-        foreach (DeviceProfile candidate in DeviceProfileCatalog.GetProfiles())
+        if (!string.Equals(identity.DeviceInstanceId, entry.Endpoint.DeviceInstanceId, StringComparison.OrdinalIgnoreCase) ||
+            EdlSerial.NormalizeBusSerial(identity.BusSerialHex, "Sahara serial") !=
+                EdlSerial.NormalizeBusSerial(entry.BusSerialHex, "entry serial") ||
+            !string.Equals(EdlSerial.ParseEndpointBusSerial(entry.Endpoint.BusReportedDeviceDescription),
+                identity.BusSerialHex, StringComparison.OrdinalIgnoreCase))
         {
-            if (!candidate.IsComplete)
-            {
-                continue;
-            }
-
-            string? fullHardwareId = candidate.FullHardwareId;
-            if (string.IsNullOrEmpty(fullHardwareId) ||
-                !string.Equals(fullHardwareId, hardwareIdHex, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (matched is not null)
-            {
-                throw new InvalidOperationException(
-                    $"The reported hardware id {hardwareIdHex} matches more than one built-in EDL profile " +
-                    $"('{matched.ProfileId}' and '{candidate.ProfileId}'); automatic detection requires exactly one.");
-            }
-
-            matched = candidate;
+            throw new InvalidOperationException(CoreLocalization.T("RecoveryProfile.EndpointChanged"));
         }
 
-        return matched;
+        return ResolveKnownProfile(identity.FullHardwareId, entry.AndroidIdentity?.Model);
+    }
+
+    private static DeviceProfile? ResolveKnownProfile(string hardwareIdHex, string? androidModel)
+    {
+        DeviceProfile[] matches = DeviceProfileCatalog.GetProfiles()
+            .Where(profile => profile.IsComplete &&
+                string.Equals(profile.FullHardwareId, hardwareIdHex, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (matches.Length == 0)
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(androidModel))
+        {
+            return matches.Length == 1 ? matches[0] : throw new InvalidOperationException(
+                CoreLocalization.T("RecoveryProfile.SharedHardwareId", hardwareIdHex));
+        }
+
+        ArmadaSupportedDevice? device = ArmadaDeviceCatalog.FindByAndroidModel(androidModel);
+        DeviceProfile[] exact = matches.Where(profile => device is not null &&
+            device.MatchesAndroidModel(profile.Model) &&
+            string.Equals(device.Soc, profile.Soc, StringComparison.OrdinalIgnoreCase)).ToArray();
+        return exact.Length == 1 ? exact[0] : throw new InvalidOperationException(
+            CoreLocalization.T("RecoveryProfile.ModelNotUnique", androidModel, hardwareIdHex));
     }
 
     private static DeviceProfile ResolveProfile(string hardwareIdHex) =>

@@ -392,13 +392,6 @@ public static class DeviceProfileCatalog
         }
     }
 
-    public static DeviceProfile? FindByHardwareId(string hardwareIdHex)
-    {
-        lock (Gate)
-        {
-            return Profiles.FirstOrDefault(profile =>
-                profile.IsComplete &&
-                string.Equals(profile.FullHardwareId, hardwareIdHex, StringComparison.OrdinalIgnoreCase));
-        }
-    }
+    public static DeviceProfile? FindByHardwareId(string hardwareIdHex) =>
+        EdlHardwareDetection.ResolveKnownProfile(hardwareIdHex);
 }

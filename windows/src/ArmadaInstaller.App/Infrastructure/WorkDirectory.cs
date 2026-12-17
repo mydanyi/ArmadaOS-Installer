@@ -110,6 +110,23 @@ public sealed class WorkDirectoryManager
         return directory;
     }
 
+    public void RequireInstallSpace(long additionalBytes)
+    {
+        if (!IsReady || !Directory.Exists(RootPath))
+        {
+            throw new IOException(Localization.T("Work.NotReady"));
+        }
+
+        AvailableFreeBytes = FreeBytesAtDeepestExistingAncestor(RootPath);
+        long required = checked(additionalBytes + MinimumWorkingReserveBytes);
+        if (AvailableFreeBytes < required)
+        {
+            const double gib = 1024.0 * 1024 * 1024;
+            throw new IOException(Localization.T(
+                "Install.InsufficientWorkSpace", AvailableFreeBytes / gib, required / gib));
+        }
+    }
+
     private static long FreeBytesAtDeepestExistingAncestor(string path)
     {
         string? current = Path.GetFullPath(path);

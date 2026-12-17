@@ -6,14 +6,19 @@ using System.Text;
 
 namespace ArmadaInstaller.Core.OpenAbl;
 
-/// <summary>The six OpenABL settings managed by <see cref="UefiVarStore"/>.</summary>
+/// <summary>OpenABL v1.2 settings for an internal installation (Core/Settings.h and Menu/Menu.c).</summary>
 public sealed record OpenAblTargetSettings(
     byte SettingsSchema,
     string DeviceModel,
     ushort DeviceModelRotation,
     string DeviceModelRotationFor,
     byte MenuLanguage,
-    byte BootMode);
+    byte BootMode,
+    byte BootSource)
+{
+    internal static OpenAblTargetSettings ForInstall(string model, byte language, ushort rotation) =>
+        new(1, model, rotation, model, language, UefiVarStore.LinuxBootMode, UefiVarStore.InternalBootSource);
+}
 
 /// <summary>
 /// Rewrites both type-4 banks of a complete Qualcomm PTBL image independently. The caller's array is never
@@ -23,7 +28,8 @@ public static class UefiVarStore
 {
     public const byte EnglishLanguage = 0;
     public const byte ChineseLanguage = 1;
-    public const byte AndroidBootMode = 1;
+    public const byte LinuxBootMode = 0;
+    public const byte InternalBootSource = 1;
     public const ushort NoModelRotation = 0xFFFF;
 
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
@@ -45,7 +51,7 @@ public static class UefiVarStore
     }
 
     /// <summary>
-    /// Reads and type-checks the six target settings independently in each bank, in PTBL order.
+    /// Reads and type-checks the target settings independently in each bank, in PTBL order.
     /// Unlike <see cref="ReadTarget"/>, this method can expose a between-generation bank mismatch.
     /// </summary>
     public static IReadOnlyList<OpenAblTargetSettings> ReadTargets(byte[] image)
@@ -66,7 +72,7 @@ public static class UefiVarStore
     }
 
     /// <summary>
-    /// Reads the logical target settings. Both banks must contain the same six valid values; use
+    /// Reads the logical target settings. Both banks must contain the same valid values; use
     /// <see cref="ReadTargets"/> when deliberately inspecting divergent generations.
     /// </summary>
     public static OpenAblTargetSettings ReadTarget(byte[] image)
@@ -82,7 +88,7 @@ public static class UefiVarStore
 
     /// <summary>
     /// Upserts SettingsSchema=1, DeviceModel/DeviceModelRotationFor as UTF-8, DeviceModelRotation
-    /// as LE16, MenuLanguage as 0/1 and BootMode=1 (Android) in both independently rebuilt banks.
+    /// as LE16, MenuLanguage as 0/1, BootMode=0 (Linux) and BootSource=1 (Internal) in both banks.
     /// Existing non-target records and existing target records' opaque bytes are preserved. New
     /// records use zero opaque bytes. Every emitted target/free-space padding byte is zero.
     /// </summary>
@@ -106,9 +112,14 @@ public static class UefiVarStore
                 nameof(language), language, CoreLocalization.T("OpenAbl.VarStoreLanguageInvalid"));
         }
 
-        TargetValue[] targets = CreateTargets(modelBytes, language, modelRotation);
-        var expected = new OpenAblTargetSettings(
-            1, model, modelRotation, model, language, AndroidBootMode);
+        if (modelRotation is not (0 or 90 or 180 or 270 or NoModelRotation))
+        {
+            throw new ArgumentOutOfRangeException(nameof(modelRotation), modelRotation,
+                CoreLocalization.T("OpenAbl.SettingsRotationInvalid"));
+        }
+
+        var expected = OpenAblTargetSettings.ForInstall(model, language, modelRotation);
+        TargetValue[] targets = CreateTargets(modelBytes, expected);
         UefiVarStoreImage before = UefiVarStoreFormat.Parse(original);
 
         // Build every changed bank before cloning/sealing the result. In particular, a capacity
@@ -118,6 +129,13 @@ public static class UefiVarStore
         for (int index = 0; index < before.Banks.Count; index++)
         {
             UefiVarStoreBank bank = before.Banks[index];
+            var schema = bank.FindGroup(OpenAblVendorGuid)?.FindVariable("SettingsSchema");
+            if (schema is not null)
+            {
+                byte version = ReadByte(schema, bank.Index);
+                UefiVarStoreFormat.Require(version == expected.SettingsSchema,
+                    CoreLocalization.T("OpenAbl.VarStoreSchemaUnsupported", bank.Index, version));
+            }
             if (TargetRecordsMatch(bank, targets))
             {
                 continue;
@@ -159,6 +177,7 @@ public static class UefiVarStore
         UefiVarStoreVariable rotationFor = RequiredVariable(group!, bank.Index, "DeviceModelRotationFor");
         UefiVarStoreVariable language = RequiredVariable(group!, bank.Index, "MenuLanguage");
         UefiVarStoreVariable bootMode = RequiredVariable(group!, bank.Index, "BootMode");
+        UefiVarStoreVariable bootSource = RequiredVariable(group!, bank.Index, "BootSource");
 
         byte schemaValue = ReadByte(schema, bank.Index);
         UefiVarStoreFormat.Require(schemaValue == 1, CoreLocalization.T(
@@ -178,8 +197,12 @@ public static class UefiVarStore
         UefiVarStoreFormat.Require(bootModeValue <= 1, CoreLocalization.T(
             "OpenAbl.VarStoreBootModeInvalid", bank.Index, bootModeValue));
 
+        byte bootSourceValue = ReadByte(bootSource, bank.Index);
+        UefiVarStoreFormat.Require(bootSourceValue <= 3, CoreLocalization.T(
+            "OpenAbl.VarStoreBootSourceInvalid", bank.Index, bootSourceValue));
+
         return new OpenAblTargetSettings(
-            schemaValue, modelValue, rotationValue, rotationForValue, languageValue, bootModeValue);
+            schemaValue, modelValue, rotationValue, rotationForValue, languageValue, bootModeValue, bootSourceValue);
     }
 
     private static UefiVarStoreVariable RequiredVariable(
@@ -253,18 +276,19 @@ public static class UefiVarStore
         return bytes;
     }
 
-    private static TargetValue[] CreateTargets(byte[] model, byte language, ushort rotation)
+    private static TargetValue[] CreateTargets(byte[] model, OpenAblTargetSettings settings)
     {
         var rotationBytes = new byte[2];
-        BinaryPrimitives.WriteUInt16LittleEndian(rotationBytes, rotation);
+        BinaryPrimitives.WriteUInt16LittleEndian(rotationBytes, settings.DeviceModelRotation);
         return new[]
         {
-            new TargetValue("SettingsSchema", new byte[] { 1 }),
+            new TargetValue("SettingsSchema", new byte[] { settings.SettingsSchema }),
             new TargetValue("DeviceModel", (byte[])model.Clone()),
             new TargetValue("DeviceModelRotation", rotationBytes),
             new TargetValue("DeviceModelRotationFor", (byte[])model.Clone()),
-            new TargetValue("MenuLanguage", new byte[] { language }),
-            new TargetValue("BootMode", new byte[] { AndroidBootMode }),
+            new TargetValue("MenuLanguage", new byte[] { settings.MenuLanguage }),
+            new TargetValue("BootMode", new byte[] { settings.BootMode }),
+            new TargetValue("BootSource", new byte[] { settings.BootSource }),
         };
     }
 
@@ -467,8 +491,8 @@ public static class UefiVarStore
             UefiVarStoreFormat.Require(actual == expected,
                 CoreLocalization.T("OpenAbl.VarStoreTargetReadbackMismatch", index));
 
-            List<UefiVarStoreVariable> oldVariables = NonTargetVariables(oldBank);
-            List<UefiVarStoreVariable> newVariables = NonTargetVariables(newBank);
+            List<UefiVarStoreVariable> oldVariables = NonTargetVariables(oldBank, targets);
+            List<UefiVarStoreVariable> newVariables = NonTargetVariables(newBank, targets);
             UefiVarStoreFormat.Require(oldVariables.Count == newVariables.Count,
                 CoreLocalization.T("OpenAbl.VarStoreNonTargetCountChanged", index));
             for (int variableIndex = 0; variableIndex < oldVariables.Count; variableIndex++)
@@ -514,14 +538,14 @@ public static class UefiVarStore
         }
     }
 
-    private static List<UefiVarStoreVariable> NonTargetVariables(UefiVarStoreBank bank)
+    private static List<UefiVarStoreVariable> NonTargetVariables(UefiVarStoreBank bank, TargetValue[] targets)
     {
         var result = new List<UefiVarStoreVariable>();
         foreach (UefiVarStoreGroup group in bank.Groups)
         {
             foreach (UefiVarStoreVariable variable in group.Variables)
             {
-                if (group.VendorGuid != UefiVarStoreFormat.OpenAblGuid || FindTargetName(variable.Name) is null)
+                if (group.VendorGuid != UefiVarStoreFormat.OpenAblGuid || FindTarget(targets, variable.Name) is null)
                 {
                     result.Add(variable);
                 }
@@ -529,22 +553,6 @@ public static class UefiVarStore
         }
 
         return result;
-    }
-
-    private static string? FindTargetName(string name)
-    {
-        switch (name)
-        {
-            case "SettingsSchema":
-            case "DeviceModel":
-            case "DeviceModelRotation":
-            case "DeviceModelRotationFor":
-            case "MenuLanguage":
-            case "BootMode":
-                return name;
-            default:
-                return null;
-        }
     }
 
     private static void VerifyContainerBytes(
@@ -574,8 +582,10 @@ public static class UefiVarStore
 
         for (int index = 0; index < original.Length; index++)
         {
-            UefiVarStoreFormat.Require(writable[index] || original[index] == output[index],
-                CoreLocalization.T("OpenAbl.VarStoreUnauthorizedOffsetChanged", index));
+            if (!writable[index] && original[index] != output[index])
+            {
+                throw new InvalidDataException(CoreLocalization.T("OpenAbl.VarStoreUnauthorizedOffsetChanged", index));
+            }
         }
     }
 

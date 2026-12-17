@@ -3,7 +3,7 @@
   "profileId": "recovery-cq8725s-ayn-odin3portal-9008",
   "model": "AYN Odin 3 Portal",
   "soc": "SM8750",
-  "fullHardwareId": null,
+  "fullHardwareId": "003140E100000000",
   "allowedDisplayIds": [
     "https://sourceforge.net/projects/ab-temp/files/EDL/AYN/CQ8725S/odin3portal/Odin3Portal_20261104.7z/download#/Odin3Portal_20261104/xbl_s_devprg_ns.melf"
   ],
@@ -47,5 +47,5 @@
     "miscPartitionName": "misc",
     "miscByteOffset": 0
   },
-  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/AYN/CQ8725S/odin3portal/Odin3Portal_20261104.7z/download; member Odin3Portal_20261104/xbl_s_devprg_ns.melf; loader 1704356 bytes SHA-256 72f30c29bbef4414b12b41be7f1e7df86221f7c88386f3351cad3c30ac8558d7. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. fullHardwareId is intentionally null and must be bound from the present device's Sahara identify before loader upload. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
+  "sourceReview": "Public recovery package https://sourceforge.net/projects/ab-temp/files/EDL/AYN/CQ8725S/odin3portal/Odin3Portal_20261104.7z/download; member Odin3Portal_20261104/xbl_s_devprg_ns.melf; loader 1704356 bytes SHA-256 72f30c29bbef4414b12b41be7f1e7df86221f7c88386f3351cad3c30ac8558d7. rawprogram, primary/backup GPT and patch XML were cross-checked by RecoveryProfileFactory. Live Android model 'Odin3 Portal' and the matching 9008 endpoint reported Sahara HWID 003140E100000000. Odin 3 shares this ID but uses a different loader. Require the model from the same Android-to-EDL connection. Live geometry/GPT remain mandatory. No restore-time BCB write is issued by this template."
 }

@@ -7,8 +7,8 @@ using ArmadaInstaller.Core.Snapshot;
 namespace ArmadaInstaller.Core.OpenAbl;
 
 /// <summary>
-/// Frozen OpenABL writes for one install plan. The signed ABL and the v1.2 misc-tail settings store
-/// are materialised before confirmation; execution only writes these exact hashes and reads them back.
+/// Freeze the signed ABL and the changed type-4 banks of this device's Qualcomm UEFI store.
+/// Keep the full store hashes even when no settings write is necessary.
 /// </summary>
 public sealed record OpenAblInstallPreparation(
     IReadOnlyList<InstallWriteItem> Writes,
@@ -18,8 +18,13 @@ public sealed record OpenAblInstallPreparation(
     string OriginalAblASha256,
     string OriginalAblBSha256,
     string OriginalSettingsSha256,
-    string TargetSettingsSha256)
+    string TargetSettingsSha256,
+    int SettingsLun,
+    long SettingsStartSector,
+    long SettingsSectorCount)
 {
+    public OpenAblTargetSettings Target => OpenAblTargetSettings.ForInstall(Model, Language, Rotation);
+
     public static async Task<OpenAblInstallPreparation> PrepareAsync(
         DeviceSnapshot snapshot,
         OpenAblImagePackage package,
@@ -40,7 +45,15 @@ public sealed record OpenAblInstallPreparation(
 
         LocatedPartition ablA = FindUnique(snapshot, "abl_a");
         LocatedPartition ablB = FindUnique(snapshot, "abl_b");
-        LocatedPartition misc = FindUnique(snapshot, "misc");
+        LocatedPartition store = FindUnique(snapshot, "uefivarstore");
+        int sectorSize = store.Lun.Geometry.SectorSize;
+        long storeBytes = checked(store.Partition.SectorCount * sectorSize);
+        if (sectorSize is not (512 or 4096) || storeBytes <= 0 || storeBytes > 16 * 1024 * 1024 ||
+            storeBytes % UefiVarStoreFormat.PageSize != 0)
+        {
+            throw new InvalidDataException(CoreLocalization.T("OpenAbl.VarStoreSizeInvalid", storeBytes));
+        }
+
         if (ablA.Lun.Lun != ablB.Lun.Lun ||
             ablA.Lun.Geometry.SectorSize != ablB.Lun.Geometry.SectorSize)
         {
@@ -85,63 +98,48 @@ public sealed record OpenAblInstallPreparation(
         string originalAblAHash = Convert.ToHexStringLower(SHA256.HashData(originalAblA));
         string originalAblBHash = Convert.ToHexStringLower(SHA256.HashData(originalAblB));
 
-        int settingsSectorSize = misc.Lun.Geometry.SectorSize;
-        long miscBytes = misc.Partition.SectorCount * settingsSectorSize;
-        if (miscBytes < 1024 * 1024 || settingsSectorSize <= 0 ||
-            OpenAblSettingsStore.StoreSize % settingsSectorSize != 0)
-        {
-            throw new InvalidDataException(CoreLocalization.T("OpenAbl.MiscSizeInvalid", miscBytes));
-        }
-
-        long settingsSectorCount = OpenAblSettingsStore.StoreSize / settingsSectorSize;
-        long settingsStart = misc.Partition.StartSector + misc.Partition.SectorCount - settingsSectorCount;
-        string originalPath = Path.Combine(workDirectory, "openabl-misc-settings-original.bin");
-        string stablePath = Path.Combine(workDirectory, "openabl-misc-settings-stability.bin");
-        byte[] original = await ReadRangeAsync(
-            session, misc, settingsStart, settingsSectorCount, originalPath, cancellationToken).ConfigureAwait(false);
-        byte[] stable = await ReadRangeAsync(
-            session, misc, settingsStart, settingsSectorCount, stablePath, cancellationToken).ConfigureAwait(false);
-        if (!original.AsSpan().SequenceEqual(stable))
-        {
-            throw new InvalidDataException(CoreLocalization.T("OpenAbl.MiscSettingsChanged"));
-        }
-
-        File.Delete(stablePath);
-        byte[] target = OpenAblSettingsStore.Rewrite(original, package.Model, language, package.Rotation);
-        OpenAblMiscTarget verified = OpenAblSettingsStore.ReadTarget(target);
-        if (verified.DeviceModel != package.Model ||
-            verified.MenuLanguage != OpenAblSettingsStore.LanguageSymbol(language) ||
-            verified.DeviceModelRotation != package.Rotation || verified.DeviceModelRotationFor != package.Model ||
-            verified.BootMode != OpenAblSettingsStore.AndroidBootMode)
+        byte[] original = await ReadStablePartitionAsync(
+            session, store, store.Partition.SectorCount,
+            Path.Combine(workDirectory, "openabl-uefivarstore-original.bin"),
+            Path.Combine(workDirectory, "openabl-uefivarstore-stability.bin"),
+            cancellationToken).ConfigureAwait(false);
+        byte[] target = UefiVarStore.Rewrite(original, package.Model, language, package.Rotation);
+        if (UefiVarStore.ReadTarget(target) != OpenAblTargetSettings.ForInstall(package.Model, language, package.Rotation))
         {
             throw new InvalidDataException(CoreLocalization.T("OpenAbl.TargetVerificationFailed"));
         }
 
-        string targetPath = Path.Combine(workDirectory, "openabl-misc-settings-target.bin");
-        await File.WriteAllBytesAsync(targetPath, target, cancellationToken).ConfigureAwait(false);
-        string originalHash = Convert.ToHexStringLower(SHA256.HashData(original));
-        string targetHash = Convert.ToHexStringLower(SHA256.HashData(target));
-        if (!string.Equals(originalHash, targetHash, StringComparison.Ordinal))
+        // Never program the PTBL or unrelated stores. Verify one bank before touching the other.
+        foreach (UefiVarStoreBank bank in UefiVarStoreFormat.Parse(target).Banks)
         {
-            writes.Add(CreateWrite(
-                "openabl-settings",
-                "OpenAbl.WriteSettings",
-                misc,
-                targetPath,
-                target.Length,
-                targetHash,
-                settingsStart));
+            int offset = bank.FirstDescriptorOffset;
+            int length = bank.LastDescriptorOffset + UefiVarStoreFormat.PageSize - offset;
+            var payload = target.AsMemory(offset, length);
+            if (payload.Span.SequenceEqual(original.AsSpan(offset, length)))
+            {
+                continue;
+            }
+
+            string id = $"openabl-settings-{bank.Index}";
+            string path = Path.Combine(workDirectory, id + ".bin");
+            await File.WriteAllBytesAsync(path, payload, cancellationToken).ConfigureAwait(false);
+            writes.Add(CreateWrite(id, "OpenAbl.WriteSettings", store, path, length,
+                Convert.ToHexStringLower(SHA256.HashData(payload.Span)),
+                checked(store.Partition.StartSector + offset / sectorSize)));
         }
 
         return new OpenAblInstallPreparation(
-            writes,
+            writes.AsReadOnly(),
             package.Model,
             language,
             package.Rotation,
             originalAblAHash,
             originalAblBHash,
-            originalHash,
-            targetHash);
+            Convert.ToHexStringLower(SHA256.HashData(original)),
+            Convert.ToHexStringLower(SHA256.HashData(target)),
+            store.Lun.Lun,
+            store.Partition.StartSector,
+            store.Partition.SectorCount);
     }
 
     private static async Task<byte[]> ReadStablePartitionAsync(
@@ -165,31 +163,16 @@ public sealed record OpenAblInstallPreparation(
         return original;
     }
 
-    private static Task<byte[]> ReadPartitionAsync(
+    private static async Task<byte[]> ReadPartitionAsync(
         EdlSession session,
         LocatedPartition located,
         string path,
-        long? sectorCount,
-        CancellationToken cancellationToken) =>
-        ReadRangeAsync(
-            session,
-            located,
-            located.Partition.StartSector,
-            sectorCount ?? located.Partition.SectorCount,
-            path,
-            cancellationToken);
-
-    private static async Task<byte[]> ReadRangeAsync(
-        EdlSession session,
-        LocatedPartition located,
-        long startSector,
         long sectorCount,
-        string path,
         CancellationToken cancellationToken)
     {
         await session.ReadAsync(
             located.Lun.Lun,
-            startSector,
+            located.Partition.StartSector,
             sectorCount,
             path,
             progress: null,

@@ -37,10 +37,21 @@ public sealed class InternalInstallExecutionTests
     private static async Task<(
         TestRig Rig,
         InstallPlan Plan,
-        GptPartitionSpec Misc)> CreateOpenAblPlanAsync()
+        GptPartitionSpec Misc)> CreateOpenAblPlanAsync(int sectorSize = 4096, byte language = 1, bool alreadySet = false)
     {
-        TestRig rig = TestRig.Create(model: "Odin3", soc: "SM8750");
+        TestRig rig = TestRig.Create(device =>
+        {
+            device.AddLun(1, sectorSize, 98_000_000L * 512 / sectorSize);
+            device.AddLun(4, sectorSize, 16384);
+        }, model: "Odin3 Portal", soc: "SM8750");
         IReadOnlyList<GptPartitionSpec> miscSpecs = Array.Empty<GptPartitionSpec>();
+        byte[] original = UefiVarStoreFixture.LoadRealSample();
+        UefiVarStoreFixture.RemoveOpenAblGroups(original);
+        UefiVarStoreFixture.SetGenerations(original, 38);
+        if (alreadySet)
+        {
+            original = UefiVarStore.Rewrite(original, "AYN Odin 3 Portal", language, 270);
+        }
         for (int lun = 0; lun < SimulatedEdlDevice.LunCount; lun++)
         {
             if (lun == 1)
@@ -48,18 +59,16 @@ public sealed class InternalInstallExecutionTests
                 (miscSpecs, _, _) = DeviceLayoutFactory.WriteFactoryLayout(
                     rig.Device, lun, new[] { ("misc", 4096L) }, withUserdata: true);
             }
-            else if (lun == 2)
+            else if (lun == 4)
             {
-                DeviceLayoutFactory.WriteFactoryLayout(
-                    rig.Device,
-                    lun,
-                    new[]
+                var (specs, _, _) = DeviceLayoutFactory.WriteFactoryLayout(
+                    rig.Device, lun, new[]
                     {
-                        ("abl_a", 4096L),
-                        ("abl_b", 4096L),
-                        ("uefivarstore", 1024L),
-                    },
-                    withUserdata: false);
+                        ("uefivarstore", original.LongLength / sectorSize),
+                        ("abl_a", 1048576L / sectorSize),
+                        ("abl_b", 1048576L / sectorSize),
+                    }, withUserdata: false);
+                rig.Device.WriteSectors(lun, specs.Single(p => p.Name == "uefivarstore").StartSector, original);
             }
             else
             {
@@ -69,14 +78,7 @@ public sealed class InternalInstallExecutionTests
         }
 
         GptPartitionSpec misc = miscSpecs.Single(partition => partition.Name == "misc");
-        long settingsSectors = OpenAblSettingsStore.StoreSize / 512;
-        byte[] originalStore = OpenAblSettingsStore.FormatEmpty();
-        originalStore = OpenAblSettingsStore.SetEntry(
-            originalStore, "CustomFlag", new byte[] { 0x5A, 0x00, 0xA5 });
-        rig.Device.WriteSectors(
-            1,
-            misc.StartSector + misc.SectorCount - settingsSectors,
-            originalStore);
+        rig.Device.WriteSectors(1, misc.StartSector + misc.SectorCount - 8, DeviceLayoutFactory.Marker(0x5A));
         DeviceSnapshot snapshot = await DeviceSnapshotProbe.CaptureAsync(
             rig.Session, rig.NewScratchDirectory("snapshot-openabl"));
         FixtureImage fixture = FixtureImage.Build(
@@ -87,7 +89,7 @@ public sealed class InternalInstallExecutionTests
             8,
             rig.NewScratchDirectory("plan-openabl"),
             openAblSession: rig.Session,
-            openAblLanguage: OpenAblSettingsStore.ChineseLanguage);
+            openAblLanguage: language);
         return (rig, plan, misc);
     }
 
@@ -303,7 +305,8 @@ public sealed class InternalInstallExecutionTests
     [Theory]
     [InlineData("openabl-abl-a")]
     [InlineData("openabl-abl-b")]
-    [InlineData("openabl-settings")]
+    [InlineData("openabl-settings-0")]
+    [InlineData("openabl-settings-1")]
     public async Task Execute_aborts_before_any_write_when_an_openabl_original_changes(string writeId)
     {
         var (rig, plan, _) = await CreateOpenAblPlanAsync();
@@ -330,80 +333,73 @@ public sealed class InternalInstallExecutionTests
         }
     }
 
-    [Fact]
-    public async Task Full_install_flashes_openabl_and_writes_verified_model_language_and_rotation()
+    [Theory]
+    [InlineData(4096, 1)]
+    [InlineData(512, 0)]
+    public async Task Full_install_writes_portal_uefi_banks_and_never_touches_misc(int sectorSize, byte language)
     {
-        var (rig, plan, misc) = await CreateOpenAblPlanAsync();
+        var (rig, plan, misc) = await CreateOpenAblPlanAsync(sectorSize, language);
         using (rig)
         {
-            Assert.Equal(3, plan.OpenAblWrites.Count);
+            Assert.Equal(4, plan.OpenAblWrites.Count);
             Assert.NotNull(plan.OpenAblPreparation);
-            Assert.Equal("AYN Odin 3", plan.OpenAblPreparation.Model);
-            Assert.Equal(OpenAblSettingsStore.ChineseLanguage, plan.OpenAblPreparation.Language);
-            InstallWriteItem settingsWrite = plan.OpenAblWrites.Single(
-                write => write.Id == "openabl-settings");
-            Assert.Equal(plan.OpenAblPreparation.TargetSettingsSha256, settingsWrite.Sha256);
-            Assert.Equal(
-                misc.StartSector + misc.SectorCount,
-                settingsWrite.StartSector + settingsWrite.SectorCount);
-            Assert.Equal(4096, settingsWrite.LengthBytes);
-            Assert.Contains("AYN Odin 3", plan.ConfirmationSummary, StringComparison.Ordinal);
-            byte[] miscHeadBefore = rig.Device.ReadSectors(1, misc.StartSector, 8);
-            byte[] legacyVarStoreHeadBefore = rig.Device.ReadSectors(2,
-                plan.Snapshot.FindPartition(2, "uefivarstore")!.StartSector, 8);
+            var store = plan.Snapshot.FindPartition(4, "uefivarstore")!;
+            byte[] original = rig.Device.ReadSectors(4, store.StartSector, store.SectorCount);
+            byte[] miscBefore = rig.Device.ReadSectors(1, misc.StartSector, misc.SectorCount);
+            Assert.Contains("AYN Odin 3 Portal", plan.ConfirmationSummary, StringComparison.Ordinal);
+            Assert.Contains("270°", plan.ConfirmationSummary, StringComparison.Ordinal);
+            Assert.Contains("内部存储启动 Linux", plan.ConfirmationSummary, StringComparison.Ordinal);
+            Assert.Equal(plan.EnumerateWrites().Sum(w => w.LengthBytes) + 2 * original.LongLength, plan.ReadbackBytes);
+            for (int index = 0; index < 2; index++)
+            {
+                var write = plan.OpenAblWrites[2 + index];
+                Assert.Equal(4, write.Lun);
+                Assert.Equal(store.StartSector + (102 + 7 * index) * 4096 / sectorSize, write.StartSector);
+                Assert.Equal(7 * 4096 / sectorSize, write.SectorCount);
+                Assert.Equal(28672, write.LengthBytes);
+            }
 
+            string scratch = rig.NewScratchDirectory("execute-openabl");
             InstallExecutionResult result = await InstallExecutor.ExecuteAsync(
-                plan, rig.Session, rig.NewScratchDirectory("execute-openabl"), confirmed: true);
+                plan, rig.Session, scratch, confirmed: true);
 
-            Assert.Equal(9, result.Items.Count);
+            Assert.Equal(10, result.Items.Count);
+            Assert.Equal(plan.EnumerateWrites().Select(write => write.Id), result.Items.Select(item => item.Id));
             Assert.All(result.Items, item => Assert.True(item.Verified));
             Assert.Equal(
-                new[] { "openabl-abl-a", "openabl-abl-b", "openabl-settings" },
-                result.Items.Take(3).Select(item => item.Id).ToArray());
-            byte[] committedStore = rig.Device.ReadSectors(
-                settingsWrite.Lun, settingsWrite.StartSector, settingsWrite.SectorCount);
-            OpenAblMiscTarget settings = OpenAblSettingsStore.ReadTarget(committedStore);
-            Assert.Equal("AYN Odin 3", settings.DeviceModel);
-            Assert.Equal("AYN Odin 3", settings.DeviceModelRotationFor);
-            Assert.Equal(plan.OpenAblPreparation.Rotation, settings.DeviceModelRotation);
-            Assert.Equal("ZhHans", settings.MenuLanguage);
-            Assert.Equal(OpenAblSettingsStore.AndroidBootMode, settings.BootMode);
-            Assert.Equal(new byte[] { 0x5A, 0x00, 0xA5 },
-                OpenAblSettingsStore.ReadEntry(committedStore, "CustomFlag"));
-            Assert.Equal(await File.ReadAllBytesAsync(settingsWrite.SourcePath), committedStore);
-
-            // Only misc's final 4 KiB changed. Android's BCB area and the legacy UEFI store are untouched.
-            Assert.Equal(miscHeadBefore, rig.Device.ReadSectors(1, misc.StartSector, 8));
-            Assert.Equal(legacyVarStoreHeadBefore, rig.Device.ReadSectors(2,
-                plan.Snapshot.FindPartition(2, "uefivarstore")!.StartSector, 8));
+                new[] { "openabl-abl-a", "openabl-abl-b", "openabl-settings-0", "openabl-settings-1" },
+                result.Items.Take(4).Select(item => item.Id).ToArray());
+            byte[] committed = rig.Device.ReadSectors(4, store.StartSector, store.SectorCount);
+            var expected = new OpenAblTargetSettings(1, "AYN Odin 3 Portal", 270, "AYN Odin 3 Portal", language, 0, 1);
+            Assert.Equal(expected, UefiVarStore.ReadTarget(committed));
+            Assert.Equal(plan.OpenAblPreparation.TargetSettingsSha256, TestRig.Sha256Hex(committed).ToLowerInvariant());
+            Assert.Equal(committed, await File.ReadAllBytesAsync(Path.Combine(scratch, "readback-uefivarstore.bin")));
+            UefiVarStoreFixture.AssertNonTargetVariablesPreserved(original, committed);
+            UefiVarStoreFixture.AssertDescriptorMetadataPreserved(original, committed);
+            Assert.Equal(miscBefore, rig.Device.ReadSectors(1, misc.StartSector, misc.SectorCount));
+            InstallWriteItem esp = plan.PayloadWrites.Single(w => w.Id == "esp");
+            var installed = Fat16Volume.Parse(rig.Device.ReadSectors(esp.Lun, esp.StartSector, esp.SectorCount));
+            Assert.Equal(sectorSize, installed.BytesPerSector);
+            string entry = System.Text.Encoding.UTF8.GetString(installed.ReadFile(Assert.Single(plan.RootGrowthEntries)));
+            Assert.Contains(" systemd.wants=systemd-growfs@var.service\n", entry);
+            Assert.Contains("root=UUID=10325476-98ba-dcfe-8123-456789abcdef ", entry);
+            string journal = await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(scratch, "install-journal-*.jsonl")));
+            Assert.Contains("\"rootGrowthOnBoot\"", journal);
+            Assert.Contains("\"unit\":\"systemd-growfs@var.service\"", journal);
+            Assert.Contains("\"stage\":\"openabl-settings-verified\"", journal);
+            Assert.Contains("\"BootMode\":0,\"BootSource\":1", journal);
         }
     }
 
     [Fact]
     public async Task Openabl_settings_semantic_noop_has_no_device_write_item()
     {
-        var (rig, firstPlan, _) = await CreateOpenAblPlanAsync();
+        var (rig, plan, _) = await CreateOpenAblPlanAsync(alreadySet: true);
         using (rig)
         {
-            InstallWriteItem firstSettings = firstPlan.OpenAblWrites.Single(
-                write => write.Id == "openabl-settings");
-            rig.Device.WriteSectors(
-                firstSettings.Lun,
-                firstSettings.StartSector,
-                await File.ReadAllBytesAsync(firstSettings.SourcePath));
-            DeviceSnapshot snapshot = await DeviceSnapshotProbe.CaptureAsync(
-                rig.Session, rig.NewScratchDirectory("snapshot-openabl-noop"));
-
-            InstallPlan plan = await InstallPlanner.PrepareInstallAsync(
-                snapshot,
-                firstPlan.Image,
-                8,
-                rig.NewScratchDirectory("plan-openabl-noop"),
-                openAblSession: rig.Session,
-                openAblLanguage: OpenAblSettingsStore.ChineseLanguage);
-
+            var store = plan.Snapshot.FindPartition(4, "uefivarstore")!;
+            byte[] original = rig.Device.ReadSectors(4, store.StartSector, store.SectorCount);
             Assert.Equal(2, plan.OpenAblWrites.Count);
-            Assert.DoesNotContain(plan.OpenAblWrites, write => write.Id == "openabl-settings");
             Assert.NotNull(plan.OpenAblPreparation);
             Assert.Equal(plan.OpenAblPreparation.OriginalSettingsSha256,
                 plan.OpenAblPreparation.TargetSettingsSha256);
@@ -411,10 +407,55 @@ public sealed class InternalInstallExecutionTests
             InstallExecutionResult result = await InstallExecutor.ExecuteAsync(
                 plan, rig.Session, rig.NewScratchDirectory("execute-openabl-noop"), confirmed: true);
             Assert.Equal(8, result.Items.Count);
-            Assert.DoesNotContain(result.Items, item => item.Id == "openabl-settings");
-            Assert.Equal(await File.ReadAllBytesAsync(firstSettings.SourcePath),
-                rig.Device.ReadSectors(
-                    firstSettings.Lun, firstSettings.StartSector, firstSettings.SectorCount));
+            Assert.DoesNotContain(result.Items, item => item.Id.StartsWith("openabl-settings", StringComparison.Ordinal));
+            Assert.Equal(original, rig.Device.ReadSectors(4, store.StartSector, store.SectorCount));
+        }
+    }
+
+    [Fact]
+    public async Task Already_configured_store_still_gets_a_full_drift_check_before_first_write()
+    {
+        var (rig, plan, _) = await CreateOpenAblPlanAsync(alreadySet: true);
+        using (rig)
+        {
+            var store = plan.Snapshot.FindPartition(4, "uefivarstore")!;
+            rig.Device.WriteSectors(4, store.StartSector, DeviceLayoutFactory.Marker(0x44));
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => InstallExecutor.ExecuteAsync(
+                plan, rig.Session, rig.NewScratchDirectory("drift"), confirmed: true));
+            Assert.Contains("uefivarstore", error.Message);
+            Assert.Equal(0, rig.Device.WriteCommandCount);
+        }
+    }
+
+    [Fact]
+    public async Task Failed_first_bank_readback_stops_before_second_bank_or_os_writes()
+    {
+        var (rig, plan, _) = await CreateOpenAblPlanAsync();
+        using (rig)
+        {
+            var first = plan.OpenAblWrites[2];
+            rig.Device.ReadbackOverrides[(first.Lun, first.StartSector, first.SectorCount)] = new byte[first.LengthBytes];
+            await Assert.ThrowsAsync<IOException>(() => InstallExecutor.ExecuteAsync(
+                plan, rig.Session, rig.NewScratchDirectory("failed-bank"), confirmed: true));
+            Assert.Equal(3, rig.Device.WriteCommandCount);
+            Assert.True(rig.Device.InEdlMode);
+        }
+    }
+
+    [Fact]
+    public async Task Mismatched_full_store_readback_blocks_os_writes_after_individual_banks_pass()
+    {
+        var (rig, plan, _) = await CreateOpenAblPlanAsync();
+        using (rig)
+        {
+            var store = plan.Snapshot.FindPartition(4, "uefivarstore")!;
+            rig.Device.ReadbackOverrides[(4, store.StartSector, store.SectorCount)] =
+                rig.Device.ReadSectors(4, store.StartSector, store.SectorCount);
+            var error = await Assert.ThrowsAsync<IOException>(() => InstallExecutor.ExecuteAsync(
+                plan, rig.Session, rig.NewScratchDirectory("stale-store"), confirmed: true));
+            Assert.Contains("UEFI", error.Message);
+            Assert.Equal(4, rig.Device.WriteCommandCount);
+            Assert.True(rig.Device.InEdlMode);
         }
     }
 }
