@@ -1,8 +1,11 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
+using ArmadaInstaller.Core;
 using ArmadaInstaller.Core.Edl;
 using ArmadaInstaller.Core.Images;
 using ArmadaInstaller.Core.Install;
@@ -337,6 +340,52 @@ public partial class MainWindow
             return;
         }
 
+        var lastUpdate = Stopwatch.StartNew();
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
+        {
+            int seconds = (int)lastUpdate.Elapsed.TotalSeconds;
+            InstallLastUpdateText.Text = seconds >= 5 ? T("Install.LastUpdate", seconds) : string.Empty;
+        };
+        bool showingProgress = true;
+        void HideProgress()
+        {
+            showingProgress = false;
+            timer.Stop();
+            InstallProgressPanel.Visibility = Visibility.Collapsed;
+        }
+        void ShowStage(string message)
+        {
+            if (!showingProgress) return;
+            InstallStageText.Text = message;
+            InstallTransferText.Text = string.Empty;
+            InstallTransferBar.IsIndeterminate = true;
+            InstallLastUpdateText.Text = string.Empty;
+            lastUpdate.Restart();
+        }
+        var progress = new Progress<EdlTransferProgress>(update =>
+        {
+            if (!showingProgress) return;
+            lastUpdate.Restart();
+            InstallLastUpdateText.Text = string.Empty;
+            bool transferring = update.Phase == EdlTransferPhase.Transferring;
+            InstallTransferBar.IsIndeterminate = !transferring || update.CompletedBytes == 0;
+            if (!transferring)
+            {
+                InstallTransferText.Text = T(update.Phase == EdlTransferPhase.CheckingInput
+                    ? "Install.CheckInput" : "Install.CheckReadback");
+                return;
+            }
+
+            double percent = 100.0 * update.CompletedBytes / update.TotalBytes;
+            InstallTransferBar.Value = percent;
+            string direction = T(update.Direction == EdlTransferDirection.Write
+                ? "Install.WritePhase" : "Install.ReadPhase");
+            InstallTransferText.Text = T("Install.ByteProgress", direction, percent,
+                CoreLocalization.FormatByteCount(update.CompletedBytes),
+                CoreLocalization.FormatByteCount(update.TotalBytes));
+        });
+
         SetBusy(true);
         try
         {
@@ -346,13 +395,21 @@ public partial class MainWindow
             BtnExecuteInstall.IsEnabled = false;
             BtnCancelInstall.IsEnabled = true;
             Log("Install.WriteStartedLog");
+            ShowStage(T("Install.CheckPayloads"));
+            InstallProgressPanel.Visibility = Visibility.Visible;
+            timer.Start();
 
             string executionScratch = Path.Combine(plan.WorkDirectory, "scratch");
             Directory.CreateDirectory(executionScratch);
             var result = await Core.Execution.InstallExecutor.ExecuteAsync(
                 plan, _device.RequireSession(), executionScratch,
-                confirmed: true, report: new Progress<string>(message => LogRaw(message)), cancellationToken: token,
-                resetAfterVerified: true);
+                confirmed: true, report: new Progress<string>(message =>
+                {
+                    LogRaw(message);
+                    ShowStage(message);
+                }), cancellationToken: token, resetAfterVerified: true, transferProgress: progress);
+
+            HideProgress();
 
             if (result.ResetAccepted)
             {
@@ -371,6 +428,7 @@ public partial class MainWindow
         }
         catch (Exception exception)
         {
+            HideProgress();
             FlowFailure(exception, "Operations.InstallExecution");
         }
         finally
