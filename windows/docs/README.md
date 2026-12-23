@@ -7,7 +7,7 @@ Armada Installer 通过高通 9008（EDL）连接掌机，可以安装 Android /
 1. 从[最新发布页](https://github.com/mydanyi/ArmadaOS-Installer/releases/latest)下载 Windows x64 的 `ArmadaInstaller-版本号.exe`，或下载 ZIP 后解压出同一个 EXE。发布页的 `Source code` 是源码，不是安装程序。
 2. 在下载目录运行 `Get-FileHash .\ArmadaInstaller-0.2.1.exe -Algorithm SHA256`（以 v0.2.1 为例，请换成实际文件名），将结果与同一发布页的 `SHA256SUMS.txt` 对照。该 EXE 未签名。
 3. 启动安装器，在「运行环境与驱动准备」中检查驱动和临时文件位置。如需安装驱动，点击「安装或修复驱动」并允许管理员授权；若提示重启，重启 Windows 后再检查。
-4. 用 USB 数据线连接掌机。能启动 Android 时，打开开发者选项和 USB 调试，在掌机上允许这台电脑调试，再由向导进入 9008。如果已经进入 9008，可以直接检测；硬件 ID 不能唯一确定机型时，不会自动选择加载器。
+4. 用 USB 数据线连接掌机。能启动 Android 时，打开开发者选项和 USB 调试，在掌机上允许这台电脑调试，再由向导进入 9008。如果掌机已在 9008，点「直接检测」。若掌机已在运行 Firehose，安装器会提示重新进入一次 9008。点「是」并保持 USB 连接，安装器将重新读取硬件身份。共用硬件 ID 的机型仍需独立确认型号。
 
 **Odin 3 / Odin 3 Portal：** 两款掌机共用硬件 ID，但加载器不同。使用 v0.2.1 或更新版本，先从 Android 自动检测。完成备份后保持连接、不要退出安装器，切换到安装功能，使用「设备已在 9008？直接检测」重新核对连接并读取分区表。
 

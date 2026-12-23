@@ -1,4 +1,4 @@
-﻿// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
+// Ported from ArmadaOS-Freedom/armadaos-freedom-installer @
 // 8742b1b2ad5cf46c033f1c0f0dc391fedf18bb7c (src/FreedomInstaller.Core/GlobalEdlDetection.cs, GPL-3.0-or-later).
 using System;
 using System.IO;
@@ -24,6 +24,10 @@ public sealed class EdlHardwareIdentity
     public string BusSerialHex { get; }
     public string DeviceInstanceId { get; }
 }
+
+/// <summary>The selected 9008 endpoint replied in Firehose instead of returning a Sahara identity.</summary>
+public sealed class FirehoseActiveException(string serial) : InvalidOperationException(
+    CoreLocalization.T("Edl.FirehoseActive", serial)) { }
 
 /// <summary>A raw, endpoint-consistent Sahara identity, independent of any profile catalog.</summary>
 public sealed record EdlRawIdentity(
@@ -149,9 +153,18 @@ public static class EdlHardwareDetection
 
         ProcessResult result = await runner.RunAsync(command, cancellationToken).ConfigureAwait(false);
 
-        // The exit code is the only failure signal: no failure marker is scanned for and no retry exists.
+        cancellationToken.ThrowIfCancellationRequested();
         if (result.ExitCode != 0)
         {
+            string[] lines = (result.StandardOutput + "\n" + result.StandardError).Split('\n');
+            if (lines.Any(line => line.TrimEnd().EndsWith(
+                "[DEBUG] Device returned Firehose XML while probing Sahara command mode.", StringComparison.Ordinal)))
+            {
+                EdlSession.ReadSelectedBusSerial(lines, busSerial);
+                RequireSameEndpoint(discovery, busSerial, before.DeviceInstanceId);
+                throw new FirehoseActiveException(busSerial);
+            }
+
             throw new InvalidOperationException(
                 $"The EDL identify command exited with code {result.ExitCode}: {Describe(result)}");
         }
@@ -288,6 +301,77 @@ public static class EdlHardwareDetection
             string.Equals(device.Soc, profile.Soc, StringComparison.OrdinalIgnoreCase)).ToArray();
         return exact.Length == 1 ? exact[0] : throw new InvalidOperationException(
             CoreLocalization.T("RecoveryProfile.ModelNotUnique", androidModel, hardwareIdHex));
+    }
+
+    private static void RequireSameEndpoint(IEdlEndpointDiscovery discovery, string serial, string instance)
+    {
+        var (endpoint, _) = EdlEndpointReader.ReadEndpoint(discovery, serial);
+        if (!string.Equals(instance, endpoint.DeviceInstanceId, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(CoreLocalization.T("RecoveryProfile.EndpointChanged"));
+        }
+    }
+
+    /// <summary>Only an acknowledged EDL re-entry followed by a fresh Sahara identity can resume setup.</summary>
+    public static async Task<(EdlRawIdentity Identity, EdlEntryResult Entry)> DetectManualIdentityAsync(
+        string clientPath, ICommandRunner runner, IEdlEndpointDiscovery discovery, EdlEntryResult entry,
+        Func<string, bool> confirmReentry, CancellationToken token)
+    {
+        string serial = entry.BusSerialHex;
+        RequireSameEndpoint(discovery, serial, entry.Endpoint.DeviceInstanceId);
+        try
+        {
+            var identity = await DetectRawIdentityAsync(clientPath, runner, discovery, serial, token);
+            return (identity, entry);
+        }
+        catch (FirehoseActiveException)
+        {
+            if (!confirmReentry(serial))
+            {
+                throw;
+            }
+        }
+
+        token.ThrowIfCancellationRequested();
+        RequireSameEndpoint(discovery, serial, entry.Endpoint.DeviceInstanceId);
+        var command = new ProcessCommand(clientPath,
+            new[] { "reset", "--mode", "Edl", "--delay", "0", "--vid", "05C6", "--pid", "9008", "--loglevel", "Debug" },
+            TimeSpan.FromSeconds(30)) { WorkingDirectory = Path.GetDirectoryName(clientPath) };
+        ProcessResult reset = await runner.RunAsync(command, token);
+        try
+        {
+            EdlSession.ValidateResetResult(reset, serial, "Edl");
+        }
+        catch (InvalidOperationException failure)
+        {
+            throw new IOException(CoreLocalization.T("Edl.ReentryUnconfirmed"), failure);
+        }
+
+        var waiter = new EdlEntry(clientPath, runner, discovery);
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(2), token);
+            // A deliberate re-enumeration may assign a new PnP instance. Bind to the unique
+            // endpoint with the original bus serial, then verify it was stable during identify.
+            EdlEntryResult reconnect = await waiter.WaitForManualEntryAsync(serial, token);
+            try
+            {
+                var identity = await DetectRawIdentityAsync(clientPath, runner, discovery, serial, token);
+                if (!string.Equals(reconnect.Endpoint.DeviceInstanceId, identity.DeviceInstanceId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(CoreLocalization.T("RecoveryProfile.EndpointChanged"));
+                }
+
+                return (identity, reconnect);
+            }
+            catch (FirehoseActiveException)
+            {
+                // Windows can still expose the previous interface briefly after the power acknowledgement.
+            }
+        }
+
+        throw new IOException(CoreLocalization.T("Edl.ReentryUnconfirmed"));
     }
 
     private static DeviceProfile ResolveProfile(string hardwareIdHex) =>

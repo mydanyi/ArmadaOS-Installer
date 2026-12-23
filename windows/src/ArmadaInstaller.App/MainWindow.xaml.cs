@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using ArmadaInstaller.App.Infrastructure;
+using ArmadaInstaller.Core;
 using ArmadaInstaller.Core.Edl;
 
 namespace ArmadaInstaller.App;
@@ -48,6 +49,9 @@ public partial class MainWindow : Window
         InitializeComponent();
         _device = new AppDeviceContext(_work);
         _device.ProfileTemplateResolver = ResolveProfileTemplate;
+        _device.ConfirmFirehoseReentry = serial => MessageBox.Show(
+            this, T("Device.FirehoseReentryPrompt", serial), T("Device.FirehoseReentryTitle"),
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         _dark = _preferences.Theme != "light";
         InitializeLocalization();
         ApplyTheme();
@@ -541,6 +545,18 @@ public partial class MainWindow : Window
 
     private void FlowFailure(Exception exception, string operationKey)
     {
+        if (operationKey == "Operations.DeviceDetection" && exception is FirehoseActiveException)
+        {
+            var status = _function switch
+            {
+                "backup" => BackupDeviceInfoText,
+                "restore" => RestoreDeviceInfoText,
+                _ => InstallDeviceInfoText,
+            };
+            SetRawText(status, exception.Message);
+            return;
+        }
+
         Log("Flow.FailedLog", M(operationKey), exception.Message);
         MessageBox.Show(
             this,

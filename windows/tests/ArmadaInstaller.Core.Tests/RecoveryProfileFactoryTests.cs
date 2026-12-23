@@ -7,6 +7,115 @@ namespace ArmadaInstaller.Core.Tests;
 
 public sealed class RecoveryProfileFactoryTests
 {
+    private const string Selected = "[DEBUG] Bus Name: QUSB_BULK_CID:045A_SN:" + TestRig.SerialHex;
+    private const string Warm = "[DEBUG] Device returned Firehose XML while probing Sahara command mode.";
+    private const string IdentityLine = "ARMADA_EDL_IDENTITY_V1 serial=" + TestRig.SerialHex +
+        " hwid=" + TestRig.HardwareIdHex;
+    private static readonly ProcessResult Firehose = new(1, Selected, Warm);
+    private static readonly ProcessResult ResetEdl = new(0, Selected +
+        "\n[DEBUG] Power command 'Edl' sent successfully.\n[INFO] Device should now be resetting.", "");
+    private static readonly ProcessResult Sahara = new(0, IdentityLine, "");
+
+    private sealed class IdentityRunner(params ProcessResult[] results) : ICommandRunner
+    {
+        public List<ProcessCommand> Commands { get; } = new();
+        public Action<ProcessCommand>? OnCommand { get; init; }
+
+        public Task<ProcessResult> RunAsync(ProcessCommand command, CancellationToken cancellationToken = default)
+        {
+            Commands.Add(command);
+            OnCommand?.Invoke(command);
+            return Task.FromResult(results[Commands.Count - 1]);
+        }
+    }
+
+    private static Task<(EdlRawIdentity Identity, EdlEntryResult Entry)> DetectManual(TestRig rig, IdentityRunner runner, Func<string, bool> confirm)
+    {
+        var (endpoint, serial) = EdlEndpointReader.ReadEndpoint(rig.Discovery);
+        return EdlHardwareDetection.DetectManualIdentityAsync(rig.Toolchain.ClientPath, runner, rig.Discovery,
+            new EdlEntryResult(null, endpoint, serial), confirm, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Manual_Sahara_identity_does_not_request_reentry()
+    {
+        using var rig = TestRig.Create();
+        var runner = new IdentityRunner(Sahara);
+        var (identity, _) = await DetectManual(rig, runner, _ => throw new InvalidOperationException("Unexpected prompt"));
+        Assert.Equal(TestRig.HardwareIdHex, identity.FullHardwareId);
+        Assert.Contains("identify", Assert.Single(runner.Commands).Arguments);
+    }
+
+    [Fact]
+    public async Task Manual_Firehose_reenters_once_then_reads_fresh_Sahara_identity()
+    {
+        using var rig = TestRig.Create();
+        var afterReentry = FakeEdlEndpointDiscovery.Endpoint(TestRig.SerialHex, "5&98765432&0&2");
+        var runner = new IdentityRunner(Firehose, ResetEdl, Firehose, Sahara)
+        {
+            OnCommand = command =>
+            {
+                if (command.Arguments.Contains("reset"))
+                {
+                    rig.Discovery.Present[0] = afterReentry;
+                }
+            },
+        };
+        int prompts = 0;
+        var (identity, reconnected) = await DetectManual(rig, runner, serial =>
+        {
+            Assert.Equal(TestRig.SerialHex, serial);
+            prompts++;
+            return true;
+        });
+        Assert.Equal(1, prompts);
+        Assert.Equal(afterReentry.DeviceInstanceId, identity.DeviceInstanceId);
+        Assert.Equal(afterReentry, reconnected.Endpoint);
+        Assert.Equal(TestRig.HardwareIdHex, identity.FullHardwareId);
+        Assert.Collection(runner.Commands,
+            probe => Assert.Contains("identify", probe.Arguments),
+            reset => Assert.Equal(new[] { "reset", "--mode", "Edl", "--delay", "0", "--vid", "05C6", "--pid",
+                "9008", "--loglevel", "Debug" }, reset.Arguments),
+            retry => Assert.Contains("identify", retry.Arguments),
+            ready => Assert.Contains("identify", ready.Arguments));
+    }
+
+    [Fact]
+    public async Task Manual_Firehose_decline_leaves_device_in_place()
+    {
+        using var rig = TestRig.Create();
+        var runner = new IdentityRunner(Firehose);
+        await Assert.ThrowsAsync<FirehoseActiveException>(() => DetectManual(rig, runner, _ => false));
+        Assert.Single(runner.Commands);
+    }
+
+    [Theory]
+    [InlineData(Selected, "Mode detected: Sahara/Firehose")]
+    [InlineData(Selected, "Sahara command-mode handshake failed")]
+    [InlineData("[DEBUG] Bus Name: QUSB_BULK_CID:045A_SN:ABABABAB", Warm)]
+    [InlineData("[DEBUG] Found device on bus QUSB_BULK_CID:045A_SN:A1B2C3D4", Warm)]
+    public async Task Manual_ambiguous_probe_or_unbound_serial_cannot_trigger_reset(string selected, string reason)
+    {
+        using var rig = TestRig.Create();
+        var runner = new IdentityRunner(new ProcessResult(1, selected, reason));
+        bool prompted = false;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DetectManual(rig, runner, _ => prompted = true));
+        Assert.False(prompted);
+        Assert.Single(runner.Commands);
+    }
+
+    [Theory]
+    [InlineData(1, "Power command 'Edl' sent successfully.\nDevice should now be resetting.")]
+    [InlineData(0, "Power command 'Reset' sent successfully.\nDevice should now be resetting.")]
+    [InlineData(0, "Device should now be resetting.")]
+    public async Task Manual_unconfirmed_EDL_reentry_stops_without_another_reset(int code, string reply)
+    {
+        using var rig = TestRig.Create();
+        var runner = new IdentityRunner(Firehose, new ProcessResult(code, Selected + "\n" + reply, ""));
+        await Assert.ThrowsAsync<IOException>(() => DetectManual(rig, runner, _ => true));
+        Assert.Equal(2, runner.Commands.Count);
+    }
+
     [Fact]
     public void Real_odin2_recovery_folder_creates_a_bound_only_after_live_identify_template()
     {

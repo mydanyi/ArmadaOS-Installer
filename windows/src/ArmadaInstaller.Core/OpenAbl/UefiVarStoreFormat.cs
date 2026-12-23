@@ -152,6 +152,7 @@ internal static class UefiVarStoreFormat
         int storeEndPage = storeStartPage + storePageCount;
         var parsed = new UefiVarStoreImage();
         int page = storeStartPage;
+        ushort? descriptorVersion = null;
 
         while (page < storeEndPage)
         {
@@ -170,7 +171,16 @@ internal static class UefiVarStoreFormat
                 page + 1 < storeEndPage && HasMagic(image, pageOffset + PageSize, "VAR2"),
                 CoreLocalization.T("OpenAbl.VarStoreDescriptorNotFollowedByVar2", page));
 
-            UefiVarStoreBank bank = ParseBank(image, parsed.Banks.Count, page, storeEndPage);
+            if (descriptorVersion is null)
+            {
+                ushort version = ReadU16(image, pageOffset + 4);
+                // Both revisions use the same VAR2 records and DStr CRC fields.
+                Require(version is 0x0104 or 0x0105,
+                    CoreLocalization.T("OpenAbl.VarStoreDescriptorVersionInvalid", version));
+                descriptorVersion = version;
+            }
+
+            UefiVarStoreBank bank = ParseBank(image, parsed.Banks.Count, page, storeEndPage, descriptorVersion.Value);
             parsed.Banks.Add(bank);
             page = bank.LastDescriptorOffset / PageSize + 1;
         }
@@ -241,7 +251,7 @@ internal static class UefiVarStoreFormat
         return (variableStoreStart, variableStorePages);
     }
 
-    private static UefiVarStoreBank ParseBank(byte[] image, int index, int firstDescriptorPage, int storeEndPage)
+    private static UefiVarStoreBank ParseBank(byte[] image, int index, int firstDescriptorPage, int storeEndPage, ushort descriptorVersion)
     {
         Require(index < 2, CoreLocalization.T("OpenAbl.VarStoreTooManyBanks"));
         int variablePage = firstDescriptorPage + 1;
@@ -281,9 +291,9 @@ internal static class UefiVarStoreFormat
             CoreLocalization.T("OpenAbl.VarStoreUsedSizeAlignmentInvalid", index));
         int usedSize = (int)usedValue;
 
-        ValidateDescriptor(image, firstDescriptorOffset, index, capacityPages, variableOffset, usedSize,
+        ValidateDescriptor(image, firstDescriptorOffset, descriptorVersion, index, capacityPages, variableOffset, usedSize,
             CoreLocalization.T("OpenAbl.VarStoreFirstDescriptor"));
-        ValidateDescriptor(image, lastDescriptorOffset, index, capacityPages, variableOffset, usedSize,
+        ValidateDescriptor(image, lastDescriptorOffset, descriptorVersion, index, capacityPages, variableOffset, usedSize,
             CoreLocalization.T("OpenAbl.VarStoreLastDescriptor"));
 
         Require(ReadU32(image, firstDescriptorOffset + 16) == ReadU32(image, lastDescriptorOffset + 16),
@@ -305,6 +315,7 @@ internal static class UefiVarStoreFormat
     private static void ValidateDescriptor(
         byte[] image,
         int descriptorOffset,
+        ushort expectedVersion,
         int bankIndex,
         int capacityPages,
         int variableOffset,
@@ -313,8 +324,9 @@ internal static class UefiVarStoreFormat
     {
         Require(HasMagic(image, descriptorOffset, "DStr"),
             CoreLocalization.T("OpenAbl.VarStoreDescriptorMagicMissing", bankIndex, position));
-        Require(ReadU16(image, descriptorOffset + 4) == 0x0105,
-            CoreLocalization.T("OpenAbl.VarStoreDescriptorVersionInvalid", bankIndex, position));
+        ushort version = ReadU16(image, descriptorOffset + 4);
+        Require(version == expectedVersion, CoreLocalization.T(
+            "OpenAbl.VarStoreDescriptorVersionMismatch", bankIndex, position, version, expectedVersion));
         // On SM8750 the DStr tag rotates with the generation, not just the physical bank:
         // e.g. generations 38/39 use tags 2/3, while 44/45 use 0/1 at the same offsets.
         uint generation = ReadU32(image, descriptorOffset + 16);
