@@ -15,7 +15,7 @@ public sealed class RecoveryProfileCatalogTests
             windows, "src", "ArmadaInstaller.App", "ArmadaInstaller.App.csproj"));
         string[] paths = Directory.GetFiles(Path.Combine(windows, "profiles"), "recovery-*.json")
             .Order(StringComparer.Ordinal).ToArray();
-        Assert.Equal(22, paths.Length);
+        Assert.Equal(23, paths.Length);
         var models = new HashSet<string>(StringComparer.Ordinal);
         foreach (string path in paths)
         {
@@ -116,9 +116,25 @@ public sealed class RecoveryProfileCatalogTests
 
         Assert.Equal(new[]
         {
-            "AYANEO Pocket ACE", "AYANEO Pocket DMG", "AYANEO Pocket EVO", "AYANEO Pocket MICRO 2",
+            "AYANEO Pocket DMG", "AYANEO Pocket EVO", "AYANEO Pocket MICRO 2",
             "AYN Thor Lite", "Retroid Pocket Duo Lite Plus", "Retroid Pocket Flip2 Visionox", "Retroid Pocket Mini V2",
         }, missing);
+    }
+
+    [Theory]
+    [InlineData("Pocket ACE", "recovery-qcs8550-ayaneo-pocketace-9008")]
+    [InlineData("Retroid Pocket 6", "recovery-qcs8550-retroidpocket-rp6-9008")]
+    [InlineData("Retroid Pocket 6 TOP-DPAD", "recovery-qcs8550-retroidpocket-rp6-top-dpad-9008")]
+    public void Android_model_selects_the_bundled_recovery_template(string androidModel, string expectedId)
+    {
+        string root = Path.Combine(FindWindowsRoot(), "profiles");
+        var profiles = Directory.GetFiles(root, "*.json").Select(DeviceProfile.FromFile).ToArray();
+        var device = ArmadaDeviceCatalog.FindByAndroidModel(androidModel);
+        Assert.NotNull(device);
+        var selected = ArmadaDeviceCatalog.FindCompleteProfile(device, profiles)
+            ?? ArmadaDeviceCatalog.FindProfileTemplate(device, profiles);
+        Assert.NotNull(selected);
+        Assert.Equal(expectedId, selected.ProfileId);
     }
 
     private static string FindWindowsRoot()
