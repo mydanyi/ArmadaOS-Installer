@@ -64,6 +64,11 @@ public sealed class OpenAblRealImageTests
             }
 
             var packages = new List<OpenAblImagePackage>();
+            byte[] store105 = Support.UefiVarStoreFixture.LoadRealSample();
+            Support.UefiVarStoreFixture.RemoveOpenAblGroups(store105);
+            Support.UefiVarStoreFixture.SetGenerations(store105, 38);
+            byte[] store104 = (byte[])store105.Clone();
+            Support.UefiVarStoreFixture.SetDescriptorVersion(store104, 0x0104);
             foreach (ArmadaSupportedDevice device in ArmadaDeviceCatalog.Devices)
             {
                 if (isOfficial20261109 && device.DtbName is
@@ -86,11 +91,11 @@ public sealed class OpenAblRealImageTests
                 {
                     Assert.Equal("AYN Odin 3 Portal", package.Model);
                     Assert.Equal(270, package.Rotation);
-                    byte[] store = Support.UefiVarStoreFixture.LoadRealSample();
-                    Support.UefiVarStoreFixture.RemoveOpenAblGroups(store);
-                    Support.UefiVarStoreFixture.SetGenerations(store, 38);
+                }
+                foreach (byte[] store in new[] { store104, store105 })
+                {
                     byte[] target = UefiVarStore.Rewrite(store, package.Model, 1, package.Rotation);
-                    Assert.Equal(new OpenAblTargetSettings(1, "AYN Odin 3 Portal", 270, "AYN Odin 3 Portal", 1, 0, 1),
+                    Assert.Equal(new OpenAblTargetSettings(1, device.DisplayName, package.Rotation, device.DisplayName, 1, 0, 1),
                         UefiVarStore.ReadTarget(target));
                 }
                 packages.Add(package);

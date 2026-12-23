@@ -34,6 +34,53 @@ public sealed class UefiVarStoreTests
             UefiVarStore.OpenAblVendorGuid);
     }
 
+    [Theory]
+    [InlineData(0x0104)]
+    [InlineData(0x0105)]
+    public void Supported_descriptors_preserve_bank_metadata_and_allow_idempotent_setup(ushort version)
+    {
+        byte[] image = UefiVarStoreFixture.RelocateType4ToAppendedPages(UefiVarStoreFixture.LoadRealSample());
+        UefiVarStoreFixture.RemoveOpenAblGroups(image);
+        UefiVarStoreFixture.SetGenerations(image, 48);
+        UefiVarStoreFixture.SetDescriptorVersion(image, version);
+
+        byte[] target = UefiVarStore.Rewrite(image, "AYN Odin 2", 1, 90);
+
+        var expected = new OpenAblTargetSettings(1, "AYN Odin 2", 90, "AYN Odin 2", 1, 0, 1);
+        Assert.Equal(expected, UefiVarStore.ReadTarget(target));
+        UefiVarStoreFixture.AssertNonTargetVariablesPreserved(image, target);
+        UefiVarStoreFixture.AssertDescriptorMetadataPreserved(image, target);
+        Assert.Equal(target, UefiVarStore.Rewrite(target, "AYN Odin 2", 1, 90));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Mismatched_descriptor_revisions_are_rejected_even_with_valid_checksums(bool wholeBank)
+    {
+        byte[] image = UefiVarStoreFixture.LoadRealSample();
+        var bank = UefiVarStoreFormat.Parse(image).Banks[1];
+        int[] offsets = wholeBank
+            ? new[] { bank.FirstDescriptorOffset, bank.LastDescriptorOffset }
+            : new[] { bank.LastDescriptorOffset };
+        foreach (int offset in offsets)
+        {
+            UefiVarStoreFixture.WriteU16(image, offset + 4, 0x0104);
+            UefiVarStoreFixture.ResealDescriptorOnly(image, offset);
+        }
+
+        Assert.Throws<InvalidDataException>(() => UefiVarStore.Rewrite(image, "AYN Odin 2", 1, 90));
+    }
+
+    [Fact]
+    public void Unknown_descriptor_revision_reports_the_actual_version()
+    {
+        byte[] image = UefiVarStoreFixture.LoadRealSample();
+        UefiVarStoreFixture.SetDescriptorVersion(image, 0x0106);
+        var error = Assert.Throws<InvalidDataException>(() => UefiVarStore.Validate(image));
+        Assert.Contains("0x0106", error.Message);
+    }
+
     [Fact]
     public void Ptbl_relocation_proves_bank_offsets_are_discovered_dynamically()
     {

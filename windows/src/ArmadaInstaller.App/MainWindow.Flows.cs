@@ -181,6 +181,11 @@ public partial class MainWindow
 
     private async Task DetectInstallAsync(bool viaAndroid)
     {
+        _range = null;
+        _installPlan = null;
+        CapacitySlider.IsEnabled = false;
+        BtnExecuteInstall.IsEnabled = false;
+        SetRawText(InstallDeviceInfoText, string.Empty);
         SetBusy(true);
         try
         {
@@ -382,6 +387,9 @@ public partial class MainWindow
 
     private async Task DetectBackupAsync(bool viaAndroid)
     {
+        BtnStartBackup.IsEnabled = false;
+        SetRawText(BackupDeviceInfoText, string.Empty);
+        SetRawText(BackupCoverageText, string.Empty);
         SetBusy(true);
         try
         {
@@ -517,6 +525,8 @@ public partial class MainWindow
 
     private async Task DetectRestoreAsync(bool viaAndroid)
     {
+        SetRawText(RestoreDeviceInfoText, string.Empty);
+        BtnVerifyRestore.IsEnabled = false;
         CleanupRestorePackage();
         _restoreBackup = null;
         _restorePlan = null;

@@ -1155,7 +1155,7 @@ public sealed class EdlSession
     /// Reads the serial from every actual "Qualcomm EDL device selected" / "Bus Name" line and requires all
     /// of them to agree with the expected serial. An earlier "Found device" line is never trusted.
     /// </summary>
-    private static string ReadSelectedBusSerial(string[] lines, string expectedSerial)
+    internal static string ReadSelectedBusSerial(string[] lines, string expectedSerial)
     {
         string? selected = null;
 
@@ -1788,14 +1788,14 @@ public sealed class EdlSession
         }
     }
 
-    private static void ValidateResetResult(ProcessResult result, string expectedSerial)
+    internal static void ValidateResetResult(ProcessResult result, string expectedSerial, string mode = "Reset")
     {
         string[] lines = SplitLines(result);
         ThrowIfCommandFailed(result, lines);
         ThrowIfHardError(lines);
         ReadSelectedBusSerial(lines, expectedSerial);
 
-        if (!Contains(lines, "Power command 'Reset' sent successfully."))
+        if (!Contains(lines, $"Power command '{mode}' sent successfully."))
         {
             throw new InvalidOperationException("The reset was not acknowledged.");
         }

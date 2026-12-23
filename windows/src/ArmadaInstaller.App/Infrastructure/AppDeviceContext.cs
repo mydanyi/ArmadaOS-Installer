@@ -33,6 +33,8 @@ public sealed class AppDeviceContext
     /// </summary>
     public Func<ArmadaSupportedDevice?, string, DeviceProfile?>? ProfileTemplateResolver { get; set; }
 
+    public Func<string, bool>? ConfirmFirehoseReentry { get; set; }
+
     public bool BundledToolsReady => Assets.IsReady;
 
     public string BundledDriversDir => Assets.DriversDir;
@@ -235,8 +237,28 @@ public sealed class AppDeviceContext
         DeviceProfile? profileTemplate = null)
     {
         report(Localization.M("Device.EdlBound", entryResult.BusSerialHex));
-        EdlRawIdentity identity = await EdlHardwareDetection.DetectRawIdentityAsync(
-            Assets.ClientPath, new ProcessRunner(), _discovery, entryResult.BusSerialHex, cancellationToken);
+        var runner = new ProcessRunner();
+        EdlRawIdentity identity;
+        if (entryResult.AndroidIdentity is null)
+        {
+            (identity, entryResult) = await EdlHardwareDetection.DetectManualIdentityAsync(
+                Assets.ClientPath, runner, _discovery, entryResult, serial =>
+                {
+                    report(Localization.M("Device.FirehoseDetected", serial));
+                    bool approved = ConfirmFirehoseReentry?.Invoke(serial) == true;
+                    if (approved)
+                    {
+                        report(Localization.M("Device.FirehoseReconnecting"));
+                    }
+
+                    return approved;
+                }, cancellationToken);
+        }
+        else
+        {
+            identity = await EdlHardwareDetection.DetectRawIdentityAsync(
+                Assets.ClientPath, runner, _discovery, entryResult.BusSerialHex, cancellationToken);
+        }
 
         DeviceProfile? known = EdlHardwareDetection.ResolveKnownProfile(identity, entryResult);
 

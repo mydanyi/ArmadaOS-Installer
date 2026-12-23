@@ -97,6 +97,18 @@ internal static class UefiVarStoreFixture
         }
     }
 
+    public static void SetDescriptorVersion(byte[] image, ushort version)
+    {
+        foreach (var bank in UefiVarStoreFormat.Parse(image).Banks)
+        {
+            foreach (int offset in new[] { bank.FirstDescriptorOffset, bank.LastDescriptorOffset })
+            {
+                WriteU16(image, offset + 4, version);
+                ResealDescriptorOnly(image, offset);
+            }
+        }
+    }
+
     public static void SetGenerations(byte[] image, uint firstGeneration)
     {
         foreach (var bank in UefiVarStoreFormat.Parse(image).Banks)

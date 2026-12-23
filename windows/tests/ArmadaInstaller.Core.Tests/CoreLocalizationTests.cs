@@ -9,7 +9,7 @@ public sealed class CoreLocalizationTests
     private static readonly Regex Han = new("[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff]", RegexOptions.Compiled);
     private static readonly Regex Placeholder = new("\\{(\\d+)(?::[^}]*)?\\}", RegexOptions.Compiled);
     private static readonly Regex MessageKey = new(
-        "\\\"((?:Process|Fat16|Backup|Restore|OpenAbl|Install|Execute|RecoveryProfile)\\.[A-Za-z0-9]+)\\\"", RegexOptions.Compiled);
+        "\\\"((?:Process|Fat16|Backup|Restore|OpenAbl|Install|Execute|RecoveryProfile|Edl)\\.[A-Za-z0-9]+)\\\"", RegexOptions.Compiled);
 
     private static readonly string[] ConvertedFiles =
     {
