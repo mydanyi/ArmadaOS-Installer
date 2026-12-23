@@ -542,7 +542,16 @@
                             IsEnabled="False" Click="BtnExecuteInstall_Click" />
                     <Button x:Name="BtnCancelInstall" Style="{StaticResource SecondaryButton}" Content="{DynamicResource Common.Cancel}"
                             Margin="12,0,0,0" IsEnabled="False" Click="BtnCancelFlow_Click" />
-                  </StackPanel></StackPanel></Border>
+                  </StackPanel>
+                  <StackPanel x:Name="InstallProgressPanel" Margin="0,14,0,0" Visibility="Collapsed">
+                    <TextBlock x:Name="InstallStageText" Style="{StaticResource Body}" TextWrapping="Wrap" />
+                    <ProgressBar x:Name="InstallTransferBar" Height="8" Margin="0,6" Minimum="0" Maximum="100"
+                                 Foreground="{DynamicResource AccentBrush}" />
+                    <TextBlock x:Name="InstallTransferText" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="InstallLastUpdateText" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </StackPanel>
+              </Border>
             </StackPanel>
 
             <!-- Backup -->
