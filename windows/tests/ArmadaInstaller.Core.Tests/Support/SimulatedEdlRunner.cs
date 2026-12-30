@@ -94,9 +94,9 @@ public sealed class SimulatedEdlRunner : ICommandRunner
                 case "printgpt":
                     return Task.FromResult(RunPrintGpt(argv, lines));
                 case "read-sector":
-                    return Task.FromResult(RunReadSector(argv, lines));
+                    return Task.FromResult(RunReadSector(argv, lines, command.OutputReceived));
                 case "write-sector":
-                    return Task.FromResult(RunWriteSector(argv, lines));
+                    return Task.FromResult(RunWriteSector(argv, lines, command.OutputReceived));
                 case "erase-sector":
                     return Task.FromResult(RunEraseSector(argv, lines));
                 case "reset":
@@ -204,7 +204,14 @@ public sealed class SimulatedEdlRunner : ICommandRunner
         return Result(0, lines);
     }
 
-    private ProcessResult RunReadSector(Argv argv, List<string> lines)
+    private static void ReportHalfTransfer(Action<ProcessOutputLine>? output, string direction, long bytes)
+    {
+        double totalMiB = bytes / 1048576.0;
+        string frame = FormattableString.Invariant($"{direction}: 50.0% ({totalMiB / 2:F2} / {totalMiB:F2} MiB)");
+        output?.Invoke(new ProcessOutputLine(ProcessOutputStream.Stdout, frame, "\r"));
+    }
+
+    private ProcessResult RunReadSector(Argv argv, List<string> lines, Action<ProcessOutputLine>? output)
     {
         long start = long.Parse(argv.Positional(0), CultureInfo.InvariantCulture);
         long count = long.Parse(argv.Positional(1), CultureInfo.InvariantCulture);
@@ -262,6 +269,7 @@ public sealed class SimulatedEdlRunner : ICommandRunner
             if (Failure != SimulatedFailure.MissingFinalAck)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                ReportHalfTransfer(output, "Reading", bytes);
                 File.WriteAllBytes(path, payload);
                 lines.Add(string.Format(
                     CultureInfo.InvariantCulture,
@@ -280,7 +288,7 @@ public sealed class SimulatedEdlRunner : ICommandRunner
         return FailOrZero(lines);
     }
 
-    private ProcessResult RunWriteSector(Argv argv, List<string> lines)
+    private ProcessResult RunWriteSector(Argv argv, List<string> lines, Action<ProcessOutputLine>? output)
     {
         long start = long.Parse(argv.Positional(0), CultureInfo.InvariantCulture);
         string path = argv.Positional(1);
@@ -304,6 +312,7 @@ public sealed class SimulatedEdlRunner : ICommandRunner
             payload.Length,
             lun,
             start));
+        ReportHalfTransfer(output, "Writing", payload.LongLength);
         lines.Add("[DEBUG] Raw data stream (" + payload.Length.ToString(CultureInfo.InvariantCulture) + " bytes) sent");
 
         bool accepted = Failure != SimulatedFailure.HardErrorLine && Failure != SimulatedFailure.Nak;

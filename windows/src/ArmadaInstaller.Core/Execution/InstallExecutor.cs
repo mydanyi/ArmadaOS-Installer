@@ -30,7 +30,8 @@ public static class InstallExecutor
         bool confirmed,
         IProgress<string>? report = null,
         CancellationToken cancellationToken = default,
-        bool resetAfterVerified = false)
+        bool resetAfterVerified = false,
+        IProgress<EdlTransferProgress>? transferProgress = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(session);
@@ -185,6 +186,7 @@ public static class InstallExecutor
                     scratchDirectory,
                     write,
                     () => writeCallInvoked = true,
+                    transferProgress,
                     cancellationToken).ConfigureAwait(false);
                 items.Add(item);
                 await JournalAsync("verified", new
@@ -240,6 +242,7 @@ public static class InstallExecutor
                     scratchDirectory,
                     write,
                     () => writeCallInvoked = true,
+                    transferProgress,
                     cancellationToken).ConfigureAwait(false);
                 items.Add(item);
                 await JournalAsync("verified", new
@@ -286,6 +289,7 @@ public static class InstallExecutor
                 scratchDirectory,
                 plan.UserdataZeroWrite,
                 () => writeCallInvoked = true,
+                transferProgress,
                 cancellationToken).ConfigureAwait(false);
             items.Add(zeroItem);
             await JournalAsync("verified", new
@@ -440,6 +444,7 @@ public static class InstallExecutor
         string scratchDirectory,
         InstallWriteItem write,
         Action beforeDeviceCall,
+        IProgress<EdlTransferProgress>? progress,
         CancellationToken cancellationToken)
     {
         FileInfo file = new(write.SourcePath);
@@ -456,7 +461,7 @@ public static class InstallExecutor
             write.StartSector,
             claim,
             scratchDirectory,
-            null,
+            progress,
             null,
             cancellationToken).ConfigureAwait(false);
 

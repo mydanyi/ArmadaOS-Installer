@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -18,6 +19,12 @@ namespace ArmadaInstaller.Core.Tests;
 
 public sealed class InternalInstallExecutionTests
 {
+    private sealed class TransferRecorder : IProgress<EdlTransferProgress>
+    {
+        public List<EdlTransferProgress> Events { get; } = new();
+        public void Report(EdlTransferProgress value) => Events.Add(value);
+    }
+
     private static async Task<(TestRig Rig, DeviceSnapshot Snapshot, FixtureImage Fixture)> CreateReadyRigAsync()
     {
         TestRig rig = TestRig.Create();
@@ -144,9 +151,23 @@ public sealed class InternalInstallExecutionTests
 
             // Baseline evidence of the untouched sibling LUN.
             byte[] lun2GptBefore = rig.Device.ReadSectors(2, 0, 34);
+            var transfers = new TransferRecorder();
 
             InstallExecutionResult result = await InstallExecutor.ExecuteAsync(
-                plan, rig.Session, rig.NewScratchDirectory("scratch"), confirmed: true);
+                plan, rig.Session, rig.NewScratchDirectory("scratch"), confirmed: true,
+                transferProgress: transfers);
+
+            var expectedSizes = plan.EnumerateWrites().Select(write => write.LengthBytes).ToArray();
+            foreach (var direction in new[] { EdlTransferDirection.Write, EdlTransferDirection.Read })
+            {
+                var checks = transfers.Events.Where(update => update.Direction == direction
+                    && update.Phase != EdlTransferPhase.Transferring && update.CompletedBytes == 0);
+                Assert.Equal(expectedSizes, checks.Select(update => update.TotalBytes));
+                long rootSize = plan.PayloadWrites.Single(write => write.Id == "root").LengthBytes;
+                Assert.Contains(transfers.Events, update => update.Direction == direction
+                    && update.Phase == EdlTransferPhase.Transferring && update.TotalBytes == rootSize
+                    && update.CompletedBytes > 0 && update.CompletedBytes < rootSize);
+            }
 
             Assert.True(result.GptVerified);
             Assert.Contains(result.Items, item => item.Id == "esp" && item.Verified);
