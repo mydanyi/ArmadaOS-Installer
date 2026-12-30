@@ -9,8 +9,12 @@ public partial class ProfileImportDialog : Window
     {
         InitializeComponent();
         ModelCombo.ItemsSource = ArmadaDeviceCatalog.Devices;
-        ModelCombo.SelectedItem = fixedDevice ?? ArmadaDeviceCatalog.Devices[0];
+        ModelCombo.SelectedItem = fixedDevice;
         ModelCombo.IsEnabled = fixedDevice is null;
+        if (fixedDevice is not null)
+        {
+            LeadText.Text = Localization.T("ProfileImport.MissingTemplate", fixedDevice.DisplayName);
+        }
         HardwareText.Text = string.IsNullOrWhiteSpace(hardwareId)
             ? Localization.T("ProfileImport.HardwarePending")
             : Localization.T("ProfileImport.HardwareId", hardwareId);

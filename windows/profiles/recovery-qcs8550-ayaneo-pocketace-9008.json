@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "profileId": "recovery-qcs8550-ayaneo-pocketace-9008",
+  "model": "AYANEO Pocket ACE",
+  "soc": "SM8550",
+  "fullHardwareId": null,
+  "allowedDisplayIds": [
+    "https://drive.google.com/file/d/1ljBGcqKmTO8DQZl-MdCd10VV0Y0Gg3hO/view#/FlatBuild_TurboX_C8550_xx.xx_LA1.0.D.user.20240705.100451/ufs/xbl_s_devprg_ns.melf"
+  ],
+  "loaderKind": "single",
+  "loaderEntryPath": "loaders/ayaneo-s/xbl_s_devprg_ns.melf",
+  "materials": [
+    {
+      "role": "firehose",
+      "imageId": null,
+      "path": "loaders/ayaneo-s/xbl_s_devprg_ns.melf",
+      "bytes": 1612644,
+      "sha256": "1f9f9a360e70720ef375f0ba4cb382844bf3661260ce0a0fd32a46bf1e5fb803"
+    }
+  ],
+  "storage": {
+    "lunCount": 6,
+    "expectedSectorSizes": {
+      "0": 4096,
+      "1": 4096,
+      "2": 4096,
+      "3": 4096,
+      "4": 4096,
+      "5": 4096
+    },
+    "userdataLun": 0
+  },
+  "backup": {
+    "excludedPartitions": [
+      "userdata",
+      "cache",
+      "metadata",
+      "rawdump",
+      "ARMADA",
+      "ARMADA_BOOT",
+      "ARMADA_ROOT"
+    ]
+  },
+  "androidInit": {
+    "strategy": "none",
+    "miscLun": 0,
+    "miscPartitionName": "misc",
+    "miscByteOffset": 0
+  },
+  "sourceReview": "The shared AYANEO C8550 Firehose programmer was loaded into RAM on a Pocket ACE. Read-only Firehose queries confirmed six 4096-byte-sector UFS LUNs with sizes matching Android, userdata and misc on LUN 0, and abl_a, abl_b and uefivarstore on LUN 4. The device rebooted to Android. The observed Sahara HWID is shared with Pocket S Mini; select by exact model and bind the live hardware identity before upload."
+}

@@ -9,7 +9,7 @@
   <Border Margin="22">
     <StackPanel>
       <TextBlock Style="{StaticResource H1}" Text="{DynamicResource ProfileImport.Title}" />
-      <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap"
+      <TextBlock x:Name="LeadText" Style="{StaticResource Body}" Margin="0,8,0,0" TextWrapping="Wrap"
                  Foreground="{DynamicResource MutedBrush}" Text="{DynamicResource ProfileImport.Lead}" />
       <TextBlock x:Name="HardwareText" Style="{StaticResource Caption}" Margin="0,8,0,0"
                  TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" />
